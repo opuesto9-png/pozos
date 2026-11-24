@@ -3119,7 +3119,7 @@ function aibHorasDia(pozo, ini){
 function aibFilasEventos(forzarTodos){
   const corte = corteDePendientes();
   const c = corte ? (corte.getTime ? corte.getTime() : corte) : 0;
-  const ev = aibEventos().filter(h => forzarTodos ? h.ts > Date.now() - 864e5 : ((h._creado || h.ts) > c && h.ts > c - 2 * 864e5));
+  const ev = aibEventos().filter(h => forzarTodos ? h.ts > Date.now() - 864e5 : (partePendAib(h._creado || h.ts, h.ts) && h.ts > c - 2 * 864e5));
   const grupos = {};
   ev.forEach(h => { const k = h.equipo + '|' + inicioDiaAib(h.ts); (grupos[k] = grupos[k] || []).push(h); });
   return Object.values(grupos).map(l => {
@@ -3193,25 +3193,39 @@ function corteDePendientes(){
   return ultimoReporteLocalTs || new Date(0);
 }
 
+// El parte se manda a las 7 y lleva dias YA CERRADOS (gas 06 a 06). Algo queda "enviado" solo si el parte se
+// genero despues de que llego a la base Y despues de que cerro su dia. Por que: si un jefe pide el reporte al
+// mediodia, o a las 7 ya hay maniobras de las 06:30, esos movimientos tienen que volver a salir con el dia
+// completo en el parte del otro dia (si no, las horas no suman 24).
+// creado = cuando se guardo de verdad; ts = hora del movimiento; fin = cuando su dia ya se puede informar
+function partePendiente(creado, ts, fin){
+  const corte = corteDePendientes();
+  const c = corte ? corte.getTime() : 0;
+  if(parteCorteVivo) return creado > c || ts > c; // Parte en vivo: despues se filtra por dia
+  return Math.max(creado || 0, fin) > c;
+}
+function partePendGas(creado, ts){ return partePendiente(creado, ts, inicioDiaOperativo(new Date(ts)).getTime() + 864e5); }
+// AIB: su dia es de 09 a 09, pero se informa en el parte de las 7 (a partir de las 06 del dia siguiente)
+function partePendAib(creado, ts){ const d = new Date(inicioDiaAib(ts)); d.setHours(6, 0, 0, 0); return partePendiente(creado, ts, d.getTime() + 864e5); }
+// lo que no tiene hora propia de movimiento (notas, ficha, velas): cuenta la hora en que se guardo
+function partePendGuardado(fecha){ return !!fecha && partePendGas(fecha.getTime(), fecha.getTime()); }
+
 // un pozo "cuenta" para el proximo parte si el ULTIMO guardado realmente toco el horario (apertura o
 // cierre) despues del corte vigente - no alcanza con que el pozo TENGA horario viejo cargado y se haya
 // tocado cualquier otro dato (vela, tablero, etc.): eso repetiria el Abierto/Cerrado ya informado antes
 function pendientesDeReporte(){
-  const corte = corteDePendientes();
-  return POZOS.filter(p => (p.horaApertura || p.horaCierre) && p._updatedAtDate && p._updatedAtDate > corte
+  return POZOS.filter(p => (p.horaApertura || p.horaCierre) && partePendGuardado(p._updatedAtDate)
     && p.updatedFields && (p.updatedFields.includes('horaApertura') || p.updatedFields.includes('horaCierre')))
     .sort((a,b) => a._updatedAtDate - b._updatedAtDate);
 }
 
 function pendientesDeReporteNotas(){
-  const corte = corteDePendientes();
-  return USPA_NOTAS.filter(n => n.texto && n._updatedAtDate && n._updatedAtDate > corte)
+  return USPA_NOTAS.filter(n => n.texto && partePendGuardado(n._updatedAtDate))
     .sort((a,b) => a._updatedAtDate - b._updatedAtDate);
 }
 
 function pendientesDeVelas(){
-  const corte = corteDePendientes();
-  return VELAS.filter(v => v._updatedAtDate && v._updatedAtDate > corte)
+  return VELAS.filter(v => partePendGuardado(v._updatedAtDate))
     .sort((a,b) => a._updatedAtDate - b._updatedAtDate);
 }
 
@@ -5226,9 +5240,8 @@ function renderCardEdit(rec, bat){
     // vela cargada con el pozo YA cerrado (el cierre se cargo antes, en otro guardado): si ese cierre todavia no
     // salio en un parte, la vela se suma a la fila de ese cierre
     const ultManPozo = (typeof MANIOBRAS !== 'undefined' ? MANIOBRAS : []).filter(e => e.pozo === rec.pozo && e.ts && !e._virtual).sort((a, b) => a.ts - b.ts).pop();
-    const corteVela = corteDePendientes();
     const cierrePrevioPend = !cierraAhora && !seAbreAhora && velasACargar.length && rec.estado === 'Cerrado' && newFields.estado !== 'Abierto'
-      && ultManPozo && ultManPozo.tipo === 'cerrar' && (ultManPozo.clientTs || 0) > (corteVela ? corteVela.getTime() : 0) ? ultManPozo : null;
+      && ultManPozo && ultManPozo.tipo === 'cerrar' && maniobraPendiente(ultManPozo) ? ultManPozo : null;
     if(velasACargar.length && (cierraAhora || cierrePrevioPend)){
       const comb = { Agua: velaNuevas.Agua, Gas: velaNuevas.Gas, Oil: velaNuevas.Oil };
       if(incluirPendiente && !velaPendienteFueConCierre(rec)){
@@ -5828,8 +5841,10 @@ function marcarMovimientosLimpios(){
 
 function pendientesDeReporteAib(){
   const corte = corteDePendientes();
+  // ficha ya informada por su evento (aib_ev) en un parte anterior: no se repite
+  const yaSalio = (p) => p._updatedAtDate <= corte && aibEventos(p.pozo).some(h => Math.abs((h._creado || h.ts) - p._updatedAtDate.getTime()) < 2 * 60e3);
   // un AIB parado (o con nota) sale aunque no tenga BP/PL cargados (ej: detenido por mantenimiento)
-  return AIB_POZOS.filter(p => (p.bp || p.pl || p.estado === 'Parado' || (p.nota && p.nota.trim())) && p._updatedAtDate && p._updatedAtDate > corte)
+  return AIB_POZOS.filter(p => (p.bp || p.pl || p.estado === 'Parado' || (p.nota && p.nota.trim())) && p._updatedAtDate && partePendAib(p._updatedAtDate.getTime(), p._updatedAtDate.getTime()) && !yaSalio(p))
     .sort((a,b) => a._updatedAtDate - b._updatedAtDate);
 }
 
@@ -6168,14 +6183,18 @@ function parteCampoFilas(forzarTodos){
   // un renglon por MANIOBRA (registro pozos_maniobras), no solo el ultimo estado del pozo: si un pozo abrio,
   // cerro y volvio a abrir en el mismo dia, salen los tres. Los pozos sin maniobras registradas (cargados
   // desde una version vieja de la app) siguen saliendo como antes, con su ultimo estado.
-  const evs = forzarTodos ? [] : maniobrasPendientes(corteDePendientes());
+  const evs = forzarTodos ? [] : maniobrasPendientes();
   // ultimo registro de maniobra por pozo: si despues hubo un guardado sin registro (desde un celular con la
   // version anterior de la app), ese guardado tambien sale, para no perderlo mientras conviven versiones
   const ultEv = {};
-  evs.forEach(e => { ultEv[e.pozo] = Math.max(ultEv[e.pozo] || 0, e.clientTs || 0); });
+  evs.forEach(e => { ultEv[e.pozo] = Math.max(ultEv[e.pozo] || 0, e.clientTs || 0, maniobraCreada(e)); });
   // (las correcciones / anulaciones hechas desde el Parte en vivo tocan la ficha pero no son un movimiento nuevo)
   const desdeParte = (r) => (r.updatedFields || []).some(k => k === 'anulacion' || k === 'corregidoParte');
-  const gasBase = evs.map(e => maniobraComoRec(e)).concat(gasBaseVieja.filter(r => !desdeParte(r) && (!ultEv[r.pozo] || (r._updatedAtDate && r._updatedAtDate.getTime() > ultEv[r.pozo] + 2 * 60e3))));
+  // ficha cuya ultima maniobra ya esta en el registro: sale por el registro, no se repite por la ficha
+  const enRegistro = (r, l) => { const t = Math.max(r.tsApertura || 0, r.tsCierre || 0); return !!t && l.some(e => e.pozo === r.pozo && Math.abs(e.ts - t) < 60e3); };
+  const corteFicha = corteDePendientes();
+  const repetida = (r) => !forzarTodos && (enRegistro(r, evs) || (r._updatedAtDate <= corteFicha && enRegistro(r, MANIOBRAS)));
+  const gasBase = evs.map(e => maniobraComoRec(e)).concat(gasBaseVieja.filter(r => !desdeParte(r) && !repetida(r) && (!ultEv[r.pozo] || (r._updatedAtDate && r._updatedAtDate.getTime() > ultEv[r.pozo] + 2 * 60e3))));
   const filasGas = gasBase
     .map(rec => {
       let horasPerdida = null, horasProduccion = null;
@@ -6340,10 +6359,9 @@ function parteCampoFilas(forzarTodos){
   // si un pozo tiene vela pendiente pero todavia NO se combino con una reapertura (caso raro: se
   // cargo la vela y el pozo sigue cerrado, o quedo abierto sin que se vuelva a tocar el horario), no
   // se pierde: va como fila propia, leida directo del pozo (no de un parte ya enviado).
-  const corte = corteDePendientes();
   const velaSueltaBase = POZOS
     .filter(p => !pozosConVelaUsada.has(p.pozo) && (parseFloat(p.velaPendienteAgua)||0 || parseFloat(p.velaPendienteGas)||0 || parseFloat(p.velaPendienteOil)||0))
-    .filter(p => forzarTodos || (p._updatedAtDate && p._updatedAtDate > corte && p.updatedFields && ['velaPendienteAgua','velaPendienteGas','velaPendienteOil'].some(k => p.updatedFields.includes(k))));
+    .filter(p => forzarTodos || (partePendGuardado(p._updatedAtDate) && p.updatedFields && ['velaPendienteAgua','velaPendienteGas','velaPendienteOil'].some(k => p.updatedFields.includes(k))));
   const filasVelasSueltas = velaSueltaBase
     .map(p => {
       const cantidades = { Agua: parseFloat(p.velaPendienteAgua)||0, Gas: parseFloat(p.velaPendienteGas)||0, Oil: parseFloat(p.velaPendienteOil)||0 };
@@ -6362,7 +6380,7 @@ function parteCampoFilas(forzarTodos){
   // velas de pozos con optimizador en automatico: salen en el momento (si no fueron ya en la fila de una maniobra)
   const velaAutoBase = POZOS
     .filter(p => p.velaSueltaTxt && p.velaSueltaTs && !pozosConVelaUsada.has(p.pozo))
-    .filter(p => forzarTodos ? true : (p._updatedAtDate && p._updatedAtDate > corte && p.updatedFields && p.updatedFields.includes('velaSueltaTs')));
+    .filter(p => forzarTodos ? true : (partePendGuardado(p._updatedAtDate) && p.updatedFields && p.updatedFields.includes('velaSueltaTs')));
   const filasVelasAuto = velaAutoBase.map(p => ({
     hora: p.velaSueltaHora || '',
     instalacion: bateriaToInstalacion(p.bateria),
@@ -6380,6 +6398,8 @@ function parteCampoFilas(forzarTodos){
 }
 
 function exportParteDeCampo(forzarTodos){
+  // el corte es el momento en que se ARMA el parte: lo que llega mientras se comparte queda para el proximo
+  const armado = Date.now();
   // LANZAMIENTO DE VELAS (agua/gas/oil): ya NO se agrupan desde la coleccion VELAS filtrada por el
   // corte del ultimo parte enviado (eso se perdia si se mandaba un parte con el pozo TODAVIA cerrado:
   // el corte avanzaba y la vela desaparecia antes de que el pozo llegara a reabrir). Ahora la vela
@@ -6403,12 +6423,16 @@ function exportParteDeCampo(forzarTodos){
   if(forzarTodos){
     const fechasDeCambios = [...gasBase, ...oilBase, ...notasBase, ...velaSueltaBase].map(r => r._updatedAtDate).filter(Boolean);
     const ref = fechasDeCambios.length ? new Date(Math.max(...fechasDeCambios.map(d => d.getTime()))) : new Date();
-    parteGenerarDias([{ ini: inicioDiaOperativo(ref), gas: filasGasConNotas, oil: filasOil }], null);
+    parteGenerarDias([{ ini: inicioDiaOperativo(ref), gas: filasGasConNotas, oil: filasOil }], armado);
     return;
   }
-  const dias = parteAgruparPorDia(filasGasConNotas, filasOil);
-  if(dias.length > 1){ parteElegirDias(dias); return; }
-  parteGenerarDias(dias, null);
+  const todos = parteAgruparPorDia(filasGasConNotas, filasOil);
+  // si hay dias cerrados sin mandar (lo normal a las 7) salen solo esos; lo de hoy queda para mañana.
+  // Si ya se mandaron, sale lo de hoy hasta ahora y NO se marca como enviado.
+  const cerrados = todos.filter(d => { const f = new Date(d.ini); f.setDate(f.getDate() + 1); return f.getTime() <= armado; });
+  if(!cerrados.length){ parteGenerarDias(todos, armado, true); return; }
+  if(cerrados.length > 1){ parteElegirDias(cerrados, armado); return; }
+  parteGenerarDias(cerrados, armado);
 }
 
 function parteAgruparPorDia(filasGas, filasOil){
@@ -6426,7 +6450,7 @@ function parteAgruparPorDia(filasGas, filasOil){
 function parteDiaTxt(d){ return d.ini.toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit' }); }
 
 // varios dias pendientes: se elige si se arma un parte por cada dia o solo el ultimo
-function parteElegirDias(dias){
+function parteElegirDias(dias, armado){
   const viejo = document.getElementById('parteDiasModal'); if(viejo) viejo.remove();
   const m = document.createElement('div');
   m.id = 'parteDiasModal';
@@ -6445,17 +6469,17 @@ function parteElegirDias(dias){
     </div>`;
   document.body.appendChild(m);
   const cerrar = () => m.remove();
-  m.querySelector('#pdTodos').addEventListener('click', () => { cerrar(); parteGenerarDias(dias, null); });
+  m.querySelector('#pdTodos').addEventListener('click', () => { cerrar(); parteGenerarDias(dias, armado); });
   m.querySelector('#pdUltimo').addEventListener('click', () => {
     if(!confirm('Los movimientos de ' + dias.slice(0, -1).map(parteDiaTxt).join(', ') + ' no van a salir en ningún parte desde esta compu.\n\n¿Seguro?')) return;
-    cerrar(); parteGenerarDias([ult], null);
+    cerrar(); parteGenerarDias([ult], armado);
   });
   m.querySelector('#pdNo').addEventListener('click', cerrar);
   m.addEventListener('keydown', (e) => { if(e.key === 'Escape') cerrar(); });
   setTimeout(() => m.querySelector('#pdTodos').focus(), 30);
 }
 
-async function parteGenerarDias(dias){
+async function parteGenerarDias(dias, armado, parcial){
   if(typeof ExcelJS === 'undefined'){
     let text = '';
     dias.forEach(d => {
@@ -6467,8 +6491,9 @@ async function parteGenerarDias(dias){
     if(navigator.share){ navigator.share({ title: 'Parte de campo', text }).catch(()=>{}); }
     else if(navigator.clipboard){ navigator.clipboard.writeText(text).then(()=>alert('Copiado.')); }
     else { prompt('Copia este texto:', text); }
+    if(parcial) return;
     miAccionParteEnCurso = true;
-    marcarReporteEnviado();
+    marcarReporteEnviado(armado);
     return;
   }
   const FONT_NAME = 'Calibri';
@@ -6495,8 +6520,9 @@ async function parteGenerarDias(dias){
   }
   descargaSinAviso = false;
   if(!hechos) return;
+  if(parcial){ movToast('Reporte del día hasta ahora. No se marca como enviado: sale completo en el parte de mañana.'); return; }
   miAccionParteEnCurso = true;
-  if(hechos === dias.length) marcarReporteEnviado();
+  if(hechos === dias.length) marcarReporteEnviado(armado);
   else {
     // se cortaron a la mitad: quedan pendientes los dias que no se generaron
     marcarReporteEnviado(dias[hechos - 1].ini.getTime() + 864e5);
@@ -10705,11 +10731,11 @@ function parteVivoDatos(iso){
     const envGas = parteMs(ultimoReporteTs);
     out.hojas.push({ id: 'gas', titulo: 'GAS', sub: 'Parte de campo', desde: ini6,
       cols: ['Hora', 'Instalación', 'Pozo', 'Novedad', 'Hs cierre', 'Hs prod.'],
-      filas: c.filasGasConNotas.map(f => ({ ts: f._ts || 0, enviado: !!(envGas && f._ts && f._ts <= envGas), pozo: f.pozo, man: !!f._tipoMan,
+      filas: c.filasGasConNotas.map(f => ({ ts: f._ts || 0, enviado: !!(envGas && f._ts && Math.max(f._ts, v.fin6.getTime()) <= envGas), pozo: f.pozo, man: !!f._tipoMan,
         celdas: [f.hora, f.instalacion, f.pozo, f.novedad, f.horasPerdida == null ? '' : String(f.horasPerdida).replace('.', ','), f.horasProduccion == null ? '' : String(f.horasProduccion).replace('.', ',')] })) });
     out.hojas.push({ id: 'oil', titulo: 'OIL', sub: 'Parte de campo (AIB) · de 09:00 a 09:00', desde: ini9,
       cols: ['Hora', 'Instalación', 'Pozo', 'Novedad', 'Hs parado', 'Hs marcha'],
-      filas: c.filasOil.map(f => ({ ts: f._ts || 0, enviado: !!(envGas && f._ts && f._ts <= envGas), celdas: [f.hora, f.instalacion, f.pozo, f.novedad, f.horasPerdida == null ? '' : String(f.horasPerdida).replace('.', ','), f.horasProduccion == null ? '' : String(f.horasProduccion).replace('.', ',')] })) });
+      filas: c.filasOil.map(f => ({ ts: f._ts || 0, enviado: !!(envGas && f._ts && Math.max(f._ts, v.fin6.getTime()) <= envGas), celdas: [f.hora, f.instalacion, f.pozo, f.novedad, f.horasPerdida == null ? '' : String(f.horasPerdida).replace('.', ','), f.horasProduccion == null ? '' : String(f.horasProduccion).replace('.', ',')] })) });
     const b0 = parteBateriasFilas(false);
     const b = { filasTs: b0.filasTs.filter(f => en9(f[0])) };
     const envBat = parteMs(ultimoReporteBateriasTs);
@@ -11964,6 +11990,9 @@ function maniobraRegistrar(rec, o){
     horasRangoDesde: v(rec.horasRangoDesde, ''), horasRangoHasta: v(rec.horasRangoHasta, ''), horasRangoConfirmado: rec.horasRangoConfirmado === true,
     veniaDeCerradoConfirmado: rec.veniaDeCerradoConfirmado === true, horarioNota: v(rec.horarioNota, ''), velaTxt: o.velaTxt || '',
     por: o.por || operadorName || 'Sin nombre', origen: o.origen || 'ficha', clientTs: Date.now(),
+    // cuando LLEGO al servidor (se escribe una sola vez): una maniobra cargada sin señal llega mas tarde que
+    // clientTs. No se usa _mod/updatedAt porque cambian con cada correccion y la maniobra saldria repetida.
+    creadoSrv: firebase.firestore.FieldValue.serverTimestamp(),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
   if(o.reemplaza && o.reemplaza !== id){
@@ -11990,9 +12019,15 @@ function maniobrasConVirtuales(l){
   });
   return out;
 }
-function maniobrasPendientes(corte){
-  const c = corte ? corte.getTime() : 0;
-  return MANIOBRAS.filter(e => (e.clientTs || 0) > c && e.ts).sort((a, b) => a.ts - b.ts);
+// las de versiones anteriores (o todavia sin subir) no tienen creadoSrv: se usa la hora del equipo
+function maniobraCreada(e){ return syncValor(e.creadoSrv && typeof e.creadoSrv.toMillis === 'function' ? e.creadoSrv : null) || e.clientTs || 0; }
+function maniobraPendiente(e){ return !!e.ts && partePendGas(maniobraCreada(e), e.ts); }
+// si un pozo tiene algo pendiente en un dia, salen TODAS sus maniobras de ese dia (asi las horas suman 24
+// aunque una haya llegado tarde y las otras ya se hayan mandado)
+function maniobrasPendientes(){
+  const k = (e) => e.pozo + '|' + inicioDiaOperativo(new Date(e.ts)).getTime();
+  const dias = new Set(MANIOBRAS.filter(maniobraPendiente).map(k));
+  return MANIOBRAS.filter(e => e.ts && dias.has(k(e))).sort((a, b) => a.ts - b.ts);
 }
 function maniobraComoRec(e){
   return Object.assign({}, e, { updatedFields: [], _updatedAtDate: new Date(e.clientTs || e.ts), _ev: Object.assign({}, e, { horasMedidas: e.horasTotalTipo || '' }) });
@@ -13309,8 +13344,7 @@ function scrNovedad(d){
   return t;
 }
 function pendientesScraper(){
-  const corte = corteDePendientes();
-  return (SCRAPER || []).filter(d => (d.cargadoTs || 0) > corte.getTime()).sort((a, b) => a.ts - b.ts);
+  return (SCRAPER || []).filter(d => partePendGas(d.cargadoTs || 0, d.ts)).sort((a, b) => a.ts - b.ts);
 }
 function scraperFilasParte(forzarTodos){
   const base = forzarTodos ? (SCRAPER || []).filter(d => d.ts > Date.now() - 864e5) : pendientesScraper();
@@ -13554,10 +13588,9 @@ function alamEscribiendo(){
 
 // renglones del parte de gas: uno por cada cierre (terminado / sigue / suspendido)
 function alamEventosParte(forzarTodos){
-  const corte = corteDePendientes().getTime();
   const out = [];
   (ALAMBRE || []).forEach(j => (j.eventos || []).forEach(e => {
-    if(forzarTodos ? (e.ts > Date.now() - 864e5) : ((e.cargadoTs || 0) > corte)) out.push({ j, e });
+    if(forzarTodos ? (e.ts > Date.now() - 864e5) : partePendGas(e.cargadoTs || 0, e.ts)) out.push({ j, e });
   }));
   return out.sort((a, b) => a.e.ts - b.e.ts);
 }
@@ -14284,7 +14317,7 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202611191500;
+var APP_VERSION = 202611242038;
 // ---- version de la app: "Ultima version" o "Version vieja", con su fecha (APP_VERSION = AAAAMMDDhhmm) ----
 function appVersionFecha(v){
   const t = String(v || '');
