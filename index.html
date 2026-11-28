@@ -4344,7 +4344,8 @@ function startSync(){
     snapshot.forEach((doc) => {
       const data = doc.data();
       TANQUES_DATA.push(Object.assign({}, data, {
-        _updatedAtDate: (data.updatedAt && data.updatedAt.toDate) ? data.updatedAt.toDate() : null
+        // sin señal la hora del servidor todavia no llego: mientras tanto, la del equipo que guardo
+        _updatedAtDate: (data.updatedAt && data.updatedAt.toDate) ? data.updatedAt.toDate() : (data.clientTs ? new Date(data.clientTs) : null)
       }));
     });
     if(document.getElementById('tanquesMain').style.display !== 'none'){ renderTanques(); }
@@ -4385,7 +4386,8 @@ function startSync(){
     snapshot.forEach((doc) => {
       const data = doc.data();
       PIAS2_TANQUES_DATA.push(Object.assign({}, data, {
-        _updatedAtDate: (data.updatedAt && data.updatedAt.toDate) ? data.updatedAt.toDate() : null
+        // sin señal la hora del servidor todavia no llego: mientras tanto, la del equipo que guardo
+        _updatedAtDate: (data.updatedAt && data.updatedAt.toDate) ? data.updatedAt.toDate() : (data.clientTs ? new Date(data.clientTs) : null)
       }));
     });
     if(document.getElementById('piasMain').style.display !== 'none'){ renderPias(); }
@@ -5915,13 +5917,20 @@ function parteBateriasFilas(forzarTodos){
   const fechaDe = d => d ? String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear() : '';
   const horaDe = d => d ? d.toTimeString().slice(0,5) : '';
   // cada fila lleva su momento (para ordenar) y despues se lo sacamos
-  const filasTs = base.map(t => [
+  // cada medicion guardada queda en el historial (tipo 'tanque'): de ahi salen TODAS las del periodo, no solo
+  // la ultima de cada tanque (si un tanque se medía dos veces, la primera desaparecia del parte y del Excel).
+  // Las mediciones viejas sin historial (o si el historial todavia no cargo) salen como antes.
+  const histTk = forzarTodos ? [] : pendientesTanquesHist();
+  const enHist = (t) => histTk.some(h => h.equipo === t.nombre && hhmmDeTs(h.ts) === String(t.horaMedicion || '').slice(0, 5) && Math.abs(h.ts - parteMs(t._updatedAtDate)) < 864e5);
+  const tkNum = (n) => n == null ? '?' : String(n).replace('.', ',');
+  const filasTs = histTk.map(h => { const d = new Date(h.ts); return [h.ts, fechaDe(d), hhmmDeTs(h.ts), h.grupo, h.equipo,
+    `Medicion: Nivel Total ${tkNum(h.vals.nivelTotal)}cm / Nivel Interfaz ${tkNum(h.vals.nivelInterfaz)}cm`]; }).concat(base.filter(t => !enHist(t)).map(t => [
     t._updatedAtDate ? t._updatedAtDate.getTime() : 0,
     fechaDe(t._updatedAtDate), t.horaMedicion || horaDe(t._updatedAtDate),
     t.bateria || '',
     t.nombre || '',
     `Medicion: Nivel Total ${t.nivelTotal || '?'}cm / Nivel Interfaz ${t.nivelInterfaz || '?'}cm`
-  ]);
+  ]));
   notasBase.forEach(n => filasTs.push([
     n._updatedAtDate ? n._updatedAtDate.getTime() : 0,
     fechaDe(n._updatedAtDate) || todayStr(), n.hora || horaDe(n._updatedAtDate),
@@ -5943,7 +5952,7 @@ function parteBateriasFilas(forzarTodos){
     filasTs.push([h.ts, fechaDe(d), horaDe(d), h.grupo, 'Medición de petróleo',
       'Q oil: ' + f(h.vals.qoil) + ' m³' + (h.vals.qagua != null ? ' / Q agua: ' + f(h.vals.qagua) + ' m³' : '')]); });
   filasTs.sort((a,b) => a[0] - b[0]);
-  return { base, notasBase, bombeoBase, prodBase, filasTs };
+  return { base: base.concat(histTk), notasBase, bombeoBase, prodBase, filasTs };
 }
 
 function exportReporteBaterias(forzarTodos){
@@ -9352,7 +9361,7 @@ function crearBotonGrupo(etiqueta, filtro){
     ok.forEach(x => {
       if(x.tipo === 'tk'){
         db.collection(x.col).doc(x.nombre).set({
-          nombre: x.nombre, bateria: x.bateria, nivelTotal: x.nt, nivelInterfaz: x.ni, horaMedicion: grHora(x.ts),
+          nombre: x.nombre, bateria: x.bateria, nivelTotal: x.nt, nivelInterfaz: x.ni, horaMedicion: grHora(x.ts), clientTs: Date.now(),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp(), operador: operadorName || 'Sin nombre'
         }, { merge: true }).catch(err => alert('No se pudo guardar ' + x.nombre + ' (' + err.message + ').'));
         histRegistrar('tanque', x.bateria, x.nombre, { nivelTotal: x.nt, nivelInterfaz: x.ni }, x.ts);
@@ -9683,6 +9692,13 @@ document.addEventListener('input', (e) => {
   const nuevo = dig.length <= 2 ? dig : dig.slice(0, dig.length - 2) + ':' + dig.slice(-2);
   if(nuevo !== t.value) t.value = nuevo;
 }, true);
+// mediciones de tanques de Baterias guardadas en el historial, nuevas desde el ultimo reporte (mismo criterio que Q oil)
+function pendientesTanquesHist(){
+  if(typeof iniciarTendenciaSync === 'function' && !tendSyncIniciado){ try { iniciarTendenciaSync(); } catch(e) {} }
+  const corte = corteDePendientesBaterias();
+  const c = corte ? (corte.getTime ? corte.getTime() : corte) : 0;
+  return (HIST || []).filter(h => h.tipo === 'tanque' && TANQUES_BATERIAS[h.grupo] && h.vals && (h._creado || h.ts) > c && h.ts > c - 864e5).sort((a, b) => a.ts - b.ts);
+}
 function pendientesQoil(){
   const corte = corteDePendientesBaterias();
   const c = corte ? (corte.getTime ? corte.getTime() : corte) : 0;
@@ -10720,6 +10736,9 @@ function parteVentanaDe(iso){
 function parteVivoDatos(iso){
   iso = iso || pedHoy();
   const v = parteVentanaDe(iso);
+  // antes de las 09:00 el dia de Baterias / Agua / AIB que esta corriendo es el que empezo AYER a las 09:00:
+  // si "Hoy" mostrara el que arranca a las 09:00 de hoy, lo medido a las 7 no apareceria hasta las 9
+  if(iso === pedHoy() && Date.now() < v.ini9.getTime()){ v.ini9 = new Date(v.ini9.getTime() - 864e5); v.fin9 = new Date(v.fin9.getTime() - 864e5); }
   const ini6 = v.ini6, ini9 = v.ini9;
   const en6 = (ts) => ts && ts >= v.ini6.getTime() && ts < v.fin6.getTime();
   const en9 = (ts) => ts && ts >= v.ini9.getTime() && ts < v.fin9.getTime();
@@ -12615,7 +12634,7 @@ function waAplicarTanques(it){
     const ya = lista.find(x => x.nombre === t.nombre);
     const masNuevo = ya && ya._updatedAtDate && ya._updatedAtDate.getTime() > it.ts + 60e3 && ya.horaMedicion !== it.hora;
     if(!masNuevo){
-      db.collection(t.col).doc(t.nombre).set({ nombre: t.nombre, bateria: t.bat, nivelTotal: t.nt, nivelInterfaz: t.ni, horaMedicion: it.hora,
+      db.collection(t.col).doc(t.nombre).set({ nombre: t.nombre, bateria: t.bat, nivelTotal: t.nt, nivelInterfaz: t.ni, horaMedicion: it.hora, clientTs: Date.now(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp(), operador: it.por }, { merge: true }).catch(e => alert('No se pudo guardar ' + t.nombre + ' (' + e.message + ').'));
     }
     histRegistrar('tanque', t.bat, t.nombre, { nivelTotal: t.nt, nivelInterfaz: t.ni }, it.ts, it.por);
@@ -14317,7 +14336,7 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202611242038;
+var APP_VERSION = 202611280820;
 // ---- version de la app: "Ultima version" o "Version vieja", con su fecha (APP_VERSION = AAAAMMDDhhmm) ----
 function appVersionFecha(v){
   const t = String(v || '');
