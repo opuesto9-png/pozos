@@ -9386,7 +9386,7 @@ function renderAib(){
       otro: null }));
   });
 
-  const MOTIVOS_PARO = ['Paro ecologico', 'Corte de vastago', 'Sobrecarga', 'Sobrevelocidad', 'Mtto programado', 'Ajuste golpe de bomba'];
+  const MOTIVOS_PARO = ['Paro ecologico', 'Corte de vastago', 'Sobrecarga', 'Sobrevelocidad', 'Mtto programado', 'Ajuste golpe de bomba', 'Sin producción'];
 
   ordenados.forEach(rec => {
     const row = document.createElement('div');
@@ -14597,11 +14597,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202611301620;
+var APP_VERSION = 202611301630;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202611301630, txt: 'AIB: nuevo motivo de paro “Sin producción”.' },
   { v: 202611301620, txt: 'Baterías 1 y 5: las bombas del bombeo a PTC aparecen destildadas; el operador elige cuál usa en cada bombeo.' },
   { v: 202611301610, txt: 'Baterías: la bomba tildada para el bombeo a PTC ya no se destilda sola mientras cargás los tanques. Avisos con el estilo nuevo.' },
   { v: 202611301600, txt: 'Nueva cara “Sala de control”: en el inicio, abiertos / cerrados / por hacer, alarma de AIB parados, últimas maniobras con su tendencia y los tanques. En el celu, botones abajo para ir rápido a Gas, Pedidos, Parte y Petróleo.' },
