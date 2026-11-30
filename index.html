@@ -14789,11 +14789,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202611301730;
+var APP_VERSION = 202611301740;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202611301740, txt: 'Celu: en Acueducto ya no se marca el botón Petróleo de abajo.' },
   { v: 202611301730, txt: 'Nueva sección Acueducto (en el inicio, junto a PTC): por zona del Scada, estado de cada bomba (marcha / parada / falla), tanques, presiones y caudales.' },
   { v: 202611301700, txt: 'Inicio: en lugar de los tanques, ahora se ven los avisos de mantenimiento abiertos (urgente / alta / media) y los dos más urgentes.' },
   { v: 202611301630, txt: 'AIB: nuevo motivo de paro “Sin producción”.' },
@@ -15044,7 +15045,7 @@ exigirNombre();
     window.scrollTo(0, 0);
   });
   const grupoDe = { tabLista: 'gas', tabPlano: 'gas', tabRed: 'gas', tabComp: 'gas', tabPed: 'ped', tabCiclaje: 'ped', tabAlam: 'ped', tabParte: 'par',
-    tabTanques: 'oil', tabAib: 'oil', tabPias: 'oil', tabPtc: 'oil', tabAcue: 'oil' };
+    tabTanques: 'oil', tabAib: 'oil', tabPias: 'oil', tabPtc: 'oil' }; // Acueducto no es petroleo: no pinta ningun boton
   function marcarNav(){
     const k = seccionActual ? (grupoDe[seccionActual] || '') : 'ini';
     nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.getAttribute('data-k') === k));
