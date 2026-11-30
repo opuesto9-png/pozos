@@ -1882,6 +1882,57 @@ body.modo-inicio .ct-reloj{ display:block; position:absolute; right:18px; top:20
   #ctPanel .ct-pie{ grid-column:1 / -1; }
 }
 
+/* solapas chicas y filtros: el mismo recuadro que las solapas de arriba (marco verde en la elegida) */
+.unit-toggle{ border:1px solid var(--line); border-radius:6px; }
+.unit-btn{ background:transparent; font-family:var(--ct-mono); font-size:.74rem; letter-spacing:.5px; color:#8A939D; }
+.unit-btn.active{ background:var(--amber-dim); color:var(--ct-verde); box-shadow:inset 0 0 0 1px var(--ct-verde); }
+.aviso-chip{ background:transparent; border:1px solid var(--line); border-radius:6px; color:#8A939D; font-family:var(--ct-mono); font-size:.76rem; font-weight:500; letter-spacing:.3px; }
+.aviso-chip:hover{ border-color:#3A424B; color:var(--ct-blanco); }
+.aviso-chip.sel{ background:var(--amber-dim); border-color:var(--ct-verde); color:var(--ct-verde); }
+.aviso-chip.crit-media.sel{ background:rgba(255,194,51,.10); border-color:var(--ct-ambar); color:var(--ct-ambar); }
+.aviso-chip.crit-alta.sel{ background:rgba(255,150,70,.10); border-color:#FF9646; color:#FF9646; }
+.aviso-chip.crit-urgente.sel{ background:rgba(255,107,107,.10); border-color:var(--ct-rojo); color:var(--ct-rojo); }
+
+/* Avisos de mantenimiento */
+.avisos-filtro-label{ font-family:var(--ct-mono); letter-spacing:.18em; font-size:.62rem; color:var(--muted); }
+.av-num{ background:var(--panel); border:1px solid var(--line); border-top:2px solid; border-radius:10px; }
+.av-num b{ font-family:var(--ct-mono); font-weight:500; font-size:1.9rem; }
+.av-num span{ font-family:var(--ct-mono); letter-spacing:.18em; font-size:.62rem; }
+.av-num.urgente{ border-top-color:var(--ct-rojo); } .av-num.urgente b{ color:var(--ct-rojo); }
+.av-num.alta{ border-top-color:#FF9646; } .av-num.alta b{ color:#FF9646; }
+.av-num.media{ border-top-color:var(--ct-ambar); } .av-num.media b{ color:var(--ct-ambar); }
+.aviso-card{ background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--ct-ambar); border-radius:10px; }
+.aviso-card.alta{ border-left-color:#FF9646; } .aviso-card.urgente{ border-left-color:var(--ct-rojo); }
+.aviso-pozo{ color:var(--ct-blanco); font-family:var(--ct-mono); font-weight:700; text-decoration:none; border-bottom:1px dashed #3A424B; }
+.aviso-pozo:hover{ color:var(--ct-verde); border-bottom-color:var(--ct-verde); }
+.aviso-nuevo{ background:transparent; border:1px solid #5AB4FF; color:#5AB4FF; border-radius:4px; font-family:var(--ct-mono); }
+.crit-pill{ border-radius:4px; font-family:var(--ct-mono); font-weight:500; letter-spacing:.12em; background:transparent; border:1px solid; }
+.crit-pill.urgente{ color:var(--ct-rojo); border-color:var(--ct-rojo); background:rgba(255,107,107,.10); }
+.crit-pill.alta{ color:#FF9646; border-color:#FF9646; background:rgba(255,150,70,.10); }
+.crit-pill.media{ color:var(--ct-ambar); border-color:var(--ct-ambar); background:rgba(255,194,51,.10); }
+.aviso-esp{ color:var(--ct-blanco); font-weight:600; }
+.aviso-meta{ font-family:var(--ct-mono); font-size:.7rem; }
+.aviso-resolver{ background:transparent; color:var(--ct-verde); border:1px solid var(--ct-verde); border-radius:6px; font-weight:600; }
+.aviso-resolver:hover{ background:var(--amber-dim); }
+.aviso-btn, .aviso-mini-btn{ background:transparent; color:#FF9646; border:1px solid rgba(255,150,70,.55); border-radius:8px; font-weight:600; }
+.aviso-btn:hover, .aviso-mini-btn:hover{ background:rgba(255,150,70,.08); }
+.aviso-form-title, .aviso-en-ficha > .k{ color:#FF9646; }
+.aviso-en-ficha, .aviso-ya{ background:rgba(255,150,70,.06); border:1px solid rgba(255,150,70,.4); border-radius:8px; }
+.aviso-enviado{ background:var(--amber-dim); border-color:var(--ct-verde); color:var(--ct-verde); border-radius:8px; }
+.aviso-error{ background:rgba(255,107,107,.08); border-color:var(--ct-rojo); color:#FFB3B3; border-radius:8px; }
+.aviso-grupo-btn{ background:rgba(255,150,70,.06); border:1px solid rgba(255,150,70,.45); color:#FF9646; border-radius:8px; }
+.aviso-grupo-n{ background:var(--ct-rojo); color:#1A0505; border-radius:4px; font-family:var(--ct-mono); }
+
+/* Baterias: encabezados y bombeo */
+.seccion-titulo{ font-family:var(--ct-mono); letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+.bat-header{ background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+.bat-header p{ color:var(--ct-blanco); }
+.bombeo-box{ background:var(--panel); border:1px solid var(--line); border-top:2px solid var(--ct-verde); border-radius:10px; }
+.bombeo-titulo{ color:var(--ct-blanco); }
+.bombeo-bomba{ background:#0F1215; border-color:#1C2126; border-radius:6px; }
+.bombeo-check input{ accent-color:var(--ct-verde); }
+.tk-save{ border-radius:6px; }
+
 /* panel "Ahora" de la compu */
 @media (min-width:1200px){ body.modo-inicio .ini-ahora{ background:var(--panel); border:1px solid var(--line); border-radius:10px; } }
 .ah-cab h2{ font-family:var(--ct-mono); font-weight:500; letter-spacing:.06em; }
@@ -9874,12 +9925,17 @@ function pendientesQoil(){
   const c = corte ? (corte.getTime ? corte.getTime() : corte) : 0;
   return (HIST || []).filter(h => (h.tipo === 'produccion' || h.tipo === 'control' || h.tipo === 'control_ini') && TANQUES_BATERIAS[h.grupo] && (h._creado || h.ts) > c && h.ts > c - 864e5).sort((a, b) => a.ts - b.ts);
 }
+// Lo tildado / escrito en el bombeo y todavia NO guardado. La pantalla de Baterias se redibuja cada vez que llega
+// una medicion de tanque (propia o de otro equipo) y antes las bombas volvian a como estaban en el ultimo bombeo
+// guardado: la bomba que el operador acababa de tildar se destildaba sola. Se borra al guardar.
+var BOMBEO_BORRADOR = {};
 function crearBloqueBombeo(bat){
   const cfg = BOMBEO_PTC[bat];
   const box = document.createElement('div');
   box.className = 'bombeo-box';
   const previo = (BOMBEO_DATA || []).find(x => x.bateria === bat);
-  const enServicioPrevio = previo ? (previo.bombasEnServicio || []) : [];
+  const borr = BOMBEO_BORRADOR[bat];
+  const enServicioPrevio = borr ? borr.bombas : (previo ? (previo.bombasEnServicio || []) : []);
   // altura sugerida: la medicion mas reciente del tanque (la de la tarjeta del tanque o la del ultimo bombeo)
   const med = (TANQUES_DATA || []).find(t => t.nombre === cfg.tanque && t.bateria === bat) || (TANQUES_DATA || []).find(t => t.nombre === cfg.tanque);
   let alturaSugerida = '';
@@ -9930,8 +9986,10 @@ function crearBloqueBombeo(bat){
     res.innerHTML = `<span class="bombeo-etq">Petróleo para bombear</span><b class="bombeo-vol">${bombeoFmt(vol, 2)} m³</b>`
       + `<span class="bombeo-nota">(${bombeoFmt(h, 2)} cm − ${cfg.corteCm} cm de corte) × ${String(cfg.constante).replace('.', ',')} m³/cm</span>`;
   }
-  box.querySelectorAll('.bombeo-check input').forEach(i => i.addEventListener('change', actualizar));
-  inpAltura.addEventListener('input', actualizar);
+  if(borr && borr.altura) inpAltura.value = borr.altura;
+  const recordar = () => { BOMBEO_BORRADOR[bat] = { bombas: tildadas(), altura: inpAltura.value }; };
+  box.querySelectorAll('.bombeo-check input').forEach(i => i.addEventListener('change', () => { recordar(); actualizar(); }));
+  inpAltura.addEventListener('input', () => { recordar(); actualizar(); });
   actualizar();
 
   box.querySelector('.bombeo-save').addEventListener('click', () => {
@@ -9959,6 +10017,7 @@ function crearBloqueBombeo(bat){
     db.collection('baterias_bombeo').doc(bat).set(datos).catch((err) => {
       alert('No se pudo guardar el bombeo (' + err.message + '). Revisa tu conexion.');
     });
+    delete BOMBEO_BORRADOR[bat]; // ya guardado: desde ahora manda lo que quedo en la base
     // si hay bombas en servicio, queda registrado como bombeo para el reporte de Baterias
     const repetido = bombas.length && (BOMBEO_LOG || []).find(x => bombeoMismoRegistro(x, datos));
     const btnG = box.querySelector('.bombeo-save');
@@ -14538,11 +14597,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202611301600;
+var APP_VERSION = 202611301610;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202611301610, txt: 'Baterías: la bomba tildada para el bombeo a PTC ya no se destilda sola mientras cargás los tanques. Avisos con el estilo nuevo.' },
   { v: 202611301600, txt: 'Nueva cara “Sala de control”: en el inicio, abiertos / cerrados / por hacer, alarma de AIB parados, últimas maniobras con su tendencia y los tanques. En el celu, botones abajo para ir rápido a Gas, Pedidos, Parte y Petróleo.' },
   { v: 202611301153, txt: 'Ahora, cada vez que la app se actualiza, aparece este cartel con lo nuevo.' },
   { v: 202611301146, txt: 'Supervisión: los pedidos pendientes tienen el botón “Modificar” (cantidad de velas, hora, pozo, día).' },
