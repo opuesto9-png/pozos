@@ -9925,9 +9925,9 @@ function pendientesQoil(){
   const c = corte ? (corte.getTime ? corte.getTime() : corte) : 0;
   return (HIST || []).filter(h => (h.tipo === 'produccion' || h.tipo === 'control' || h.tipo === 'control_ini') && TANQUES_BATERIAS[h.grupo] && (h._creado || h.ts) > c && h.ts > c - 864e5).sort((a, b) => a.ts - b.ts);
 }
-// Lo tildado / escrito en el bombeo y todavia NO guardado. La pantalla de Baterias se redibuja cada vez que llega
-// una medicion de tanque (propia o de otro equipo) y antes las bombas volvian a como estaban en el ultimo bombeo
-// guardado: la bomba que el operador acababa de tildar se destildaba sola. Se borra al guardar.
+// Las bombas arrancan SIEMPRE destildadas: en cada bombeo el operador elige cual usa (no se copia la del bombeo
+// anterior). Lo que va tildando / escribiendo y todavia NO guardo se recuerda aca, porque la pantalla de Baterias
+// se redibuja cada vez que llega una medicion de tanque y si no se perderia. Se borra al guardar.
 var BOMBEO_BORRADOR = {};
 function crearBloqueBombeo(bat){
   const cfg = BOMBEO_PTC[bat];
@@ -9935,7 +9935,7 @@ function crearBloqueBombeo(bat){
   box.className = 'bombeo-box';
   const previo = (BOMBEO_DATA || []).find(x => x.bateria === bat);
   const borr = BOMBEO_BORRADOR[bat];
-  const enServicioPrevio = borr ? borr.bombas : (previo ? (previo.bombasEnServicio || []) : []);
+  const enServicioPrevio = borr ? borr.bombas : [];
   // altura sugerida: la medicion mas reciente del tanque (la de la tarjeta del tanque o la del ultimo bombeo)
   const med = (TANQUES_DATA || []).find(t => t.nombre === cfg.tanque && t.bateria === bat) || (TANQUES_DATA || []).find(t => t.nombre === cfg.tanque);
   let alturaSugerida = '';
@@ -14597,11 +14597,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202611301610;
+var APP_VERSION = 202611301620;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202611301620, txt: 'Baterías 1 y 5: las bombas del bombeo a PTC aparecen destildadas; el operador elige cuál usa en cada bombeo.' },
   { v: 202611301610, txt: 'Baterías: la bomba tildada para el bombeo a PTC ya no se destilda sola mientras cargás los tanques. Avisos con el estilo nuevo.' },
   { v: 202611301600, txt: 'Nueva cara “Sala de control”: en el inicio, abiertos / cerrados / por hacer, alarma de AIB parados, últimas maniobras con su tendencia y los tanques. En el celu, botones abajo para ir rápido a Gas, Pedidos, Parte y Petróleo.' },
   { v: 202611301153, txt: 'Ahora, cada vez que la app se actualiza, aparece este cartel con lo nuevo.' },
