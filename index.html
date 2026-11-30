@@ -1340,6 +1340,8 @@
   #actualizarApp .ua-ic{ width:56px; height:56px; margin:0 auto 10px; border-radius:50%; background:#123B34; color:#6FC9B0; display:flex; align-items:center; justify-content:center; }
   #actualizarApp h2{ margin:0 0 8px; font-size:1.3rem; }
   #actualizarApp p{ margin:0 0 16px; color:#BFD3DC; font-size:.9rem; line-height:1.4; }
+  #actualizarApp .ua-lista{ margin:0 0 16px; padding:0 0 0 20px; text-align:left; color:#E2EEF2; font-size:.9rem; line-height:1.45; max-height:45vh; overflow:auto; }
+  #actualizarApp .ua-lista li{ margin:0 0 8px; }
   #actualizarApp button{ width:100%; height:50px; border:0; border-radius:12px; background:#6FC9B0; color:#0B2436; font: inherit; font-size:1.05rem; font-weight:800; cursor:pointer; }
   /* ---------- nombre obligatorio ---------- */
   #nombreObligatorio{ position:fixed; inset:0; z-index:9000; background:rgba(4,14,22,.88); display:flex; align-items:center; justify-content:center; padding:18px; box-sizing:border-box; }
@@ -14368,7 +14370,46 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202611301146;
+var APP_VERSION = 202611301153;
+// ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
+// (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
+// En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
+var APP_NOVEDADES = [
+  { v: 202611301153, txt: 'Ahora, cada vez que la app se actualiza, aparece este cartel con lo nuevo.' },
+  { v: 202611301146, txt: 'Supervisión: los pedidos pendientes tienen el botón “Modificar” (cantidad de velas, hora, pozo, día).' },
+  { v: 202611280820, txt: 'Parte en vivo: los tanques se ven aunque se midan antes de las 9, sin señal, o dos veces en el día.' },
+  { v: 202611242038, txt: 'Parte de campo: el de las 7 sale con el día cerrado y no pierde ni repite maniobras cargadas sin señal.' }
+];
+function appAvisarNovedades(){
+  let visto = 0;
+  try { visto = parseInt(localStorage.getItem('app_version_vista') || '0', 10) || 0; } catch(e) { return; }
+  if(visto >= APP_VERSION) return;
+  // no tapar un formulario abierto, el pedido de nombre ni el cartel de "hay una version nueva": se espera
+  if(document.getElementById('overlay').classList.contains('show') || document.getElementById('nombreObligatorio') || document.getElementById('actualizarApp') || document.getElementById('claveModal')){ setTimeout(appAvisarNovedades, 3000); return; }
+  // equipo que nunca vio el cartel: solo lo de esta version (no toda la historia)
+  const lista = APP_NOVEDADES.filter(n => n.v > visto && n.v <= APP_VERSION).slice(0, visto ? 5 : 1);
+  const el = document.createElement('div');
+  el.id = 'actualizarApp';
+  el.className = 'ua-novedades';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-labelledby', 'uaTit');
+  el.innerHTML = `<div class="ua-card">
+      <div class="ua-ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
+      <h2 id="uaTit">La app se actualizó</h2>
+      <p>Versión del ${appVersionFecha(APP_VERSION)}${lista.length ? '. Qué hay de nuevo:' : '.'}</p>
+      ${lista.length ? `<ul class="ua-lista">${lista.map(n => `<li>${avisoEsc(n.txt)}</li>`).join('')}</ul>` : ''}
+      <button type="button" id="uaOk">Entendido</button>
+    </div>`;
+  document.body.appendChild(el);
+  // recien al tocar "Entendido" queda como visto (si se cierra la app antes, vuelve a salir)
+  el.querySelector('#uaOk').addEventListener('click', () => {
+    try { localStorage.setItem('app_version_vista', String(APP_VERSION)); } catch(e) {}
+    el.remove();
+  });
+  setTimeout(() => { try { el.querySelector('#uaOk').focus(); } catch(e) {} }, 30);
+}
+setTimeout(appAvisarNovedades, 2500);
 // ---- version de la app: "Ultima version" o "Version vieja", con su fecha (APP_VERSION = AAAAMMDDhhmm) ----
 function appVersionFecha(v){
   const t = String(v || '');
