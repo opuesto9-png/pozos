@@ -10447,7 +10447,7 @@ function pedItem(p){
   const el = document.createElement('div');
   el.className = 'ped-item' + (p.prioridad === 'urgente' && p.estado === 'pendiente' ? ' urgente' : '') + (p.estado !== 'pendiente' ? ' hecho' : '');
   const ic = p.estado === 'hecho' ? '<span class="ped-ic hecho" aria-label="Hecho">✓</span>' : (p.estado === 'no' ? '<span class="ped-ic no" aria-label="No se pudo">✕</span>' : '<span class="ped-ic pend" aria-label="Pendiente"></span>');
-  const meta = (pedFechaDe(p) < pedHoy() && p.estado === 'pendiente' ? '<b style="color:#F2A08F">Era para el ' + avisoEsc(pedNombreDia(pedFechaDe(p), true).replace(/^(Ayer|Hoy|Mañana), /, '')) + '</b> · ' : '') + 'Pedido por ' + avisoEsc(p.creadoPor || '—') + ' a las ' + pedHoraTs(p.creadoTs) + (p.tipo !== 'otro' && p.detalle ? ' · ' + avisoEsc(p.detalle) : '');
+  const meta = (pedFechaDe(p) < pedHoy() && p.estado === 'pendiente' ? '<b style="color:#F2A08F">Era para el ' + avisoEsc(pedNombreDia(pedFechaDe(p), true).replace(/^(Ayer|Hoy|Mañana), /, '')) + '</b> · ' : '') + 'Pedido por ' + avisoEsc(p.creadoPor || '—') + ' a las ' + pedHoraTs(p.creadoTs) + (p.editadoTs ? ' · modificado por ' + avisoEsc(p.editadoPor || '—') + ' a las ' + pedHoraTs(p.editadoTs) : '') + (p.tipo !== 'otro' && p.detalle ? ' · ' + avisoEsc(p.detalle) : '');
   el.innerHTML = `<div class="ped-l1">${ic}<div class="ped-tit">${avisoEsc(pedTitulo(p))}<small>${meta}</small></div>
       ${p.prioridad === 'urgente' ? '<span class="ped-tag urg">URGENTE</span>' : ''}${p.estado === 'pendiente' && p.paso1Ts ? '<span class="ped-tag curso">EN CURSO</span>' : ''}${p.auto && p.estado === 'hecho' ? '<span class="ped-tag auto">AUTOMÁTICO</span>' : ''}</div>
     ${p.estado === 'pendiente' && p.paso1Ts ? `<div class="ped-ev">${avisoEsc(p.paso1Ev || '')} por ${avisoEsc(p.paso1Por || '—')}${p.finEsperado ? ' · <b>' + (p.tipo === 'abrir' ? 'cerrar' : 'reabrir') + ' a las ' + avisoEsc(p.finEsperado) + '</b>' : ''}</div>${pedVencido(p) ? `<div class="ped-ev no">Ya pasó la hora: falta ${p.tipo === 'abrir' ? 'cerrarlo' : 'reabrirlo'} y cargarlo en la app.</div>` : ''}` : ''}
@@ -10477,6 +10477,8 @@ function pedItem(p){
     if(p.tipo !== 'otro') btn('Ir a cargarlo', 'ir', () => pedIrA(p));
     btn(p.tipo === 'otro' ? 'Marcar hecho' : 'Hecho (a mano)', 'si', () => pedMarcar(p, 'hecho'));
     btn('No se pudo', '', () => pedMarcar(p, 'no'));
+    // el supervisor (compu) puede corregir un pedido ya cargado: cantidad de velas, hora, pozo, dia, etc.
+    if(pedPuedeVerDias()) btn('Modificar', '', () => abrirPedidoForm(p));
     if(pedPuedeVerDias()) btn('Anular', '', () => pedAnular(p));
   } else {
     btn('Volver a pendiente', '', () => pedReabrir(p));
@@ -10530,14 +10532,16 @@ function pedOpciones(obj){
   return [];
 }
 
-function abrirPedidoForm(){
-  appTraza('ped: abre formulario');
-  let tipo = 'cerrar', prio = 'normal';
+// edita = pedido ya cargado (Modificar): el mismo formulario, con sus datos, y se guarda sobre el mismo pedido
+function abrirPedidoForm(edita){
+  appTraza('ped: abre formulario' + (edita ? ' (modificar ' + String(edita.id).slice(0, 6) + ')' : ''));
+  let tipo = edita ? edita.tipo : 'cerrar', prio = edita && edita.prioridad === 'urgente' ? 'urgente' : 'normal';
+  const fechaIni = edita ? pedFechaDe(edita) : (pedDiaSel || pedHoy());
   window._currentCardRec = null;
   const card = document.getElementById('card');
   card.innerHTML = `
     <div class="card-head">
-      <div><h2>Nuevo pedido</h2><span class="bat-pill" style="background:#B9861C">Pedidos del día</span></div>
+      <div><h2>${edita ? 'Modificar pedido' : 'Nuevo pedido'}</h2><span class="bat-pill" style="background:#B9861C">Pedidos del día</span></div>
       <button class="close-btn" id="closeBtn">&times;</button>
     </div>
     <div class="time-label">¿Qué hay que hacer?</div>
@@ -10561,7 +10565,7 @@ function abrirPedidoForm(){
     </div>
     <div class="time-label" style="margin-top:8px" id="pedDetLbl">Detalle (opcional)</div>
     <input type="text" class="edit-input" id="pedDet" placeholder="ej: avisar a sala de control antes">
-    ${pedPuedeVerDias() ? `<div class="time-label" style="margin-top:8px">Día</div><input type="date" class="edit-input" id="pedFecha" value="${pedDiaSel || pedHoy()}" min="${pedHoy()}">` : ''}
+    ${pedPuedeVerDias() ? `<div class="time-label" style="margin-top:8px">Día</div><input type="date" class="edit-input" id="pedFecha" value="${fechaIni}" min="${fechaIni < pedHoy() ? fechaIni : pedHoy()}">` : ''}
     <div class="aib-fields" style="margin-top:8px">
       <div class="aib-field"><div class="time-label">Hora (opcional)</div><input type="time" class="edit-input time-input" id="pedHora"></div>
       <div class="aib-field"><div class="time-label">Prioridad</div>
@@ -10569,7 +10573,7 @@ function abrirPedidoForm(){
     </div>
     <p class="ped-form-nota" id="pedAutoNota"></p>
     <div class="aviso-error" id="pedErr" style="display:none;"></div>
-    <div class="edit-actions"><button class="save-btn" id="pedGuardar">Cargar pedido</button><button class="cancel-btn" id="pedCancel">Cancelar</button></div>`;
+    <div class="edit-actions"><button class="save-btn" id="pedGuardar">${edita ? 'Guardar cambios' : 'Cargar pedido'}</button><button class="cancel-btn" id="pedCancel">Cancelar</button></div>`;
   card.scrollTop = 0;
   document.getElementById('overlay').classList.add('show');
   if(!modalHistoryPushed){ history.pushState({ pozosModal: true }, ''); modalHistoryPushed = true; }
@@ -10598,7 +10602,17 @@ function abrirPedidoForm(){
   let trazaObjT = null;
   $('pedObj').addEventListener('input', () => { clearTimeout(trazaObjT); trazaObjT = setTimeout(() => appTraza('ped: escribe pozo "' + $('pedObj').value + '"'), 700); });
   card.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { prio = b.dataset.p; card.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('active', x === b)); }));
+  if(edita){
+    // se completa con lo que ya tenia el pedido
+    $('pedDur').value = edita.duracionHs ? String(edita.duracionHs).replace('.', ',') : '';
+    $('pedDet').value = edita.detalle || '';
+    $('pedHora').value = edita.hora || '';
+    const v = edita.velas || {};
+    $('pedVelaGas').value = v.Gas || ''; $('pedVelaAgua').value = v.Agua || ''; $('pedVelaOil').value = v.Oil || '';
+    card.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('active', x.dataset.p === prio));
+  }
   pintar();
+  if(edita) $('pedObj').value = edita.tipo === 'tanque' && edita.grupo ? edita.objetivo + ' · ' + edita.grupo : (edita.objetivo || '');
   const miBoton = $('pedGuardar');
   const pedGuardarFn = (ev) => {
     // solo vale para ESTE formulario: si quedo un llamado colgado de un formulario anterior (ya cerrado),
@@ -10631,7 +10645,8 @@ function abrirPedidoForm(){
     }
     const durTxt = (t.id === 'abrir' || t.id === 'cerrar') ? ($('pedDur').value || '').trim().replace(',', '.') : '';
     const duracionHs = durTxt ? parseFloat(durTxt) : 0;
-    if(!msg && $('pedFecha') && $('pedFecha').value && $('pedFecha').value < pedHoy()) msg = 'No se pueden cargar pedidos para días que ya pasaron.';
+    // un pedido atrasado se puede corregir sin cambiarle el dia; lo que no se puede es pasarlo a un dia que ya paso
+    if(!msg && $('pedFecha') && $('pedFecha').value && $('pedFecha').value < pedHoy() && !(edita && $('pedFecha').value === fechaIni)) msg ='No se pueden cargar pedidos para días que ya pasaron.';
     if(!msg && durTxt && !(duracionHs > 0 && duracionHs <= 72)) msg = 'Las horas tienen que ser un número (ej: 2 o 1,5).';
     let velas = null;
     if(!msg && t.id === 'velas'){
@@ -10648,7 +10663,24 @@ function abrirPedidoForm(){
     if(msg){ err.textContent = msg; err.style.display = ''; appRegistrarError('pedido no cargado: ' + msg); try { err.scrollIntoView({ block: 'center' }); } catch(e) {} return; }
     if(!puedeModificar()){ appTraza('ped: puedeModificar=no (clave ' + (claveVigente() ? 'vigente' : 'no vigente') + ')'); return; }
     if(!firestoreOk){ appRegistrarError('pedido: sin conexion (firestoreOk=false)'); alert('No hay conexion con el guardado compartido. Revisa tu internet e intenta de nuevo.'); return; }
-    const datos = { tipo, objetivo: t.obj ? objetivo : '', grupo, detalle, duracionHs, hora: $('pedHora').value, prioridad: prio, estado: 'pendiente',
+    if(edita){
+      // MODIFICAR: mismo pedido (mismo id, quien lo pidio y a que hora). Se cambia solo lo del formulario.
+      const cambios = { tipo, objetivo: t.obj ? objetivo : '', grupo, detalle, duracionHs, hora: $('pedHora').value, prioridad: prio,
+        fecha: ($('pedFecha') && $('pedFecha').value) || fechaIni, editadoPor: operadorName || 'Sin nombre', editadoTs: Date.now() };
+      // si cambio QUE hay que hacer o DONDE, lo que habia quedado "en curso" ya no corresponde
+      if(edita.paso1Ts && (tipo !== edita.tipo || cambios.objetivo !== (edita.objetivo || ''))) Object.assign(cambios, { paso1Ts: 0, paso1Por: '', paso1Ev: '', paso1Hora: '', finEsperado: '' });
+      const enBase = Object.assign({}, cambios, { velas: velas || firebase.firestore.FieldValue.delete() });
+      db.collection('pedidos').doc(edita.id).update(enBase).then(() => appTraza('ped: modificado ' + String(edita.id).slice(0, 6))).catch(e => { appRegistrarError('pedido modificar: ' + e.message); alert('No se pudo guardar el cambio (' + e.message + ').'); });
+      Object.assign(edita, cambios);
+      if(velas) edita.velas = velas; else delete edita.velas;
+      edita._posible = null;
+      closeCard();
+      if(pedPuedeVerDias()) pedDiaSel = cambios.fecha;
+      movToast('Pedido modificado: ' + pedTitulo(edita));
+      try { renderPedidos(); pedActualizarInicio(); pedProgramarAuto(); } catch(e){ appRegistrarError('pedidos: ' + (e && e.message)); }
+      return;
+    }
+    const datos ={ tipo, objetivo: t.obj ? objetivo : '', grupo, detalle, duracionHs, hora: $('pedHora').value, prioridad: prio, estado: 'pendiente',
       creadoPor: operadorName || 'Sin nombre', creadoTs: Date.now(), fecha: ($('pedFecha') && $('pedFecha').value) || pedHoy() };
     if(velas) datos.velas = velas;
     const ref = db.collection('pedidos').doc();
@@ -14336,7 +14368,7 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202611280820;
+var APP_VERSION = 202611301146;
 // ---- version de la app: "Ultima version" o "Version vieja", con su fecha (APP_VERSION = AAAAMMDDhhmm) ----
 function appVersionFecha(v){
   const t = String(v || '');
