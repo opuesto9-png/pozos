@@ -1938,6 +1938,48 @@ body.modo-inicio .ct-reloj{ display:block; position:absolute; right:18px; top:20
 .bombeo-check input{ accent-color:var(--ct-verde); }
 .tk-save{ border-radius:6px; }
 
+/* ---------- Acueducto ---------- */
+.acu-wrap{ display:flex; flex-direction:column; gap:10px; padding:4px 0 30px; max-width:760px; margin:0 auto; }
+.acu-zonas{ display:flex; flex-wrap:wrap; gap:6px; }
+.acu-dot{ display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--ct-rojo); margin-left:6px; vertical-align:1px; }
+.acu-tit{ font-size:1.2rem; font-weight:600; color:var(--ct-blanco); margin:4px 0 0; }
+.acu-l{ font-family:var(--ct-mono); font-size:.62rem; letter-spacing:.18em; color:var(--muted); }
+.acu-tks{ display:flex; gap:8px; }
+.acu-tk{ flex:1; display:flex; gap:10px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 10px; }
+.acu-g{ width:44px; height:74px; flex:none; border:1px solid #1C2126; border-radius:6px; background:#0F1215; position:relative; overflow:hidden; display:flex; gap:2px; padding:2px; align-items:flex-end; }
+.acu-g i{ flex:1; border-radius:3px; background:linear-gradient(0deg,#1F5F8B,#5AB4FF); display:block; }
+.acu-sp{ position:absolute; left:0; right:0; border-top:1px dashed var(--ct-ambar); }
+.acu-tk b{ display:block; font-family:var(--ct-mono); font-size:1rem; color:var(--ct-blanco); }
+.acu-tk small{ display:block; font-family:var(--ct-mono); font-size:.7rem; color:#8A939D; }
+.acu-bombas{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+.acu-bomba{ background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:9px 10px; }
+.acu-bomba.falla{ border-color:rgba(255,107,107,.55); }
+.acu-bomba b{ font-family:var(--ct-mono); color:var(--ct-blanco); font-size:.95rem; }
+.acu-seg{ display:flex; margin-top:7px; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+.acu-seg button{ flex:1; background:none; border:0; border-right:1px solid var(--line); color:#59626C; font-family:var(--ct-mono); font-size:.66rem; letter-spacing:.06em; padding:9px 0; cursor:pointer; }
+.acu-seg button:last-child{ border-right:0; }
+.acu-seg button.on.m{ background:var(--amber-dim); color:var(--ct-verde); box-shadow:inset 0 0 0 1px var(--ct-verde); }
+.acu-seg button.on.p{ background:#1A1D20; color:var(--ct-blanco); box-shadow:inset 0 0 0 1px #59626C; }
+.acu-seg button.on.f{ background:rgba(255,107,107,.12); color:var(--ct-rojo); box-shadow:inset 0 0 0 1px var(--ct-rojo); }
+.acu-lect{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:11px; }
+.acu-f{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+.acu-f > span:first-child{ font-family:var(--ct-mono); font-size:.62rem; letter-spacing:.12em; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.acu-in{ display:flex; align-items:center; border:1px solid var(--line); background:#0F1215; border-radius:6px; padding:0 8px; }
+.acu-in input{ flex:1; min-width:0; background:none; border:0; color:var(--ct-blanco); font-family:var(--ct-mono); font-size:1rem; padding:9px 0; outline:none; }
+.acu-in em{ font-style:normal; font-size:.66rem; color:var(--muted); white-space:nowrap; margin-left:4px; }
+.acu-in:focus-within{ border-color:var(--ct-verde); }
+.acu-in.neg{ border-color:rgba(255,194,51,.7); } .acu-in.neg input{ color:var(--ct-ambar); }
+.acu-ant{ font-family:var(--ct-mono); font-size:.66rem; color:#59626C; }
+.acu-nota{ grid-column:1 / -1; }
+.acu-nota textarea{ background:#0F1215; border:1px solid var(--line); color:var(--text); padding:8px; font:inherit; font-size:.9rem; resize:vertical; }
+.acu-guardar{ flex:0 0 auto; width:100%; padding:13px; font-size:1rem; }
+.acu-ult{ font-family:var(--ct-mono); font-size:.7rem; color:#59626C; text-align:center; }
+.acu-mini{ display:flex; gap:7px; margin-top:6px; flex-wrap:wrap; }
+.acu-mini .g{ display:flex; gap:3px; }
+.acu-mini i{ width:9px; height:12px; border-radius:2px; background:#2A3036; border:1px solid #3A424B; display:block; }
+.acu-mini i.m{ background:var(--ct-verde); border-color:var(--ct-verde); } .acu-mini i.f{ background:var(--ct-rojo); border-color:var(--ct-rojo); }
+.ini-tile .s.acu-falla{ color:var(--ct-rojo); }
+
 /* panel "Ahora" de la compu */
 @media (min-width:1200px){ body.modo-inicio .ini-ahora{ background:var(--panel); border:1px solid var(--line); border-radius:10px; } }
 .ah-cab h2{ font-family:var(--ct-mono); font-weight:500; letter-spacing:.06em; }
@@ -2016,6 +2058,7 @@ body.modo-inicio .ct-reloj{ display:block; position:absolute; right:18px; top:20
     <button class="tab-btn" id="tabTanques">Baterias</button>
     <button class="tab-btn" id="tabPias">Pías 2</button>
     <button class="tab-btn" id="tabPtc">PTC</button>
+    <button class="tab-btn" id="tabAcue">Acueducto</button>
     <button class="tab-btn" id="tabAvisos" style="display:none;">Avisos <span id="avisosBadge" class="pend-badge" style="display:none;"></span></button>
   </div>
   <div class="toolbar">
@@ -2056,6 +2099,7 @@ body.modo-inicio .ct-reloj{ display:block; position:absolute; right:18px; top:20
     <button type="button" class="ini-tile otro" data-tab="tabTanques"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M5 10h14"/></svg><span class="t">Baterías</span><span class="s">Tanques y bombeo</span><span class="ini-nuevo" style="display:none;"></span></button>
     <button type="button" class="ini-tile otro" data-tab="tabPias"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg><span class="t">Pías 2</span><span class="s">Equipos y camiones</span><span class="ini-nuevo" style="display:none;"></span></button>
     <button type="button" class="ini-tile otro" data-tab="tabPtc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="t">PTC</span><span class="s">Descargas por isla</span><span class="ini-nuevo" style="display:none;"></span></button>
+    <button type="button" class="ini-tile otro ancho2" data-tab="tabAcue" id="iniAcueTile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h7v6H3zM10 12h11"/><path d="M14 9v6M18 9v6"/><path d="M6 9V5h4"/></svg><span class="tx"><span class="t">Acueducto</span><span class="s" id="iniAcueSub">Toma de río, rebombeos, PISE y aire</span><span class="acu-mini" id="iniAcueMini"></span></span><span class="ini-nuevo" style="display:none;"></span></button>
   </div>
   <div class="ini-grupo">CONTROLES Y QUÍMICOS</div>
   <div class="ini-grid">
@@ -2093,6 +2137,7 @@ body.modo-inicio .ct-reloj{ display:block; position:absolute; right:18px; top:20
 <main id="tanquesMain" style="display:none;"></main>
 <main id="piasMain" style="display:none;"></main>
 <main id="ptcMain" style="display:none;"></main>
+<main id="acueMain" style="display:none;"></main>
 <main id="avisosMain" style="display:none;"></main>
 
 <div class="overlay" id="overlay">
@@ -8279,8 +8324,8 @@ function abrirPestanaAvisos(){
 }
 
 // ---------------- Manejo de pestañas (helper generico) ----------------
-const TAB_IDS = ['tabLista','tabPlano','tabRed','tabCiclaje','tabComp','tabMov','tabPed','tabAlam','tabParte','tabTend','tabCtrl','tabQuim','tabScr','tabAcum','tabAib','tabTanques','tabPias','tabPtc','tabAvisos'];
-const MAIN_IDS = ['main','planoMain','redMain','ciclajeMain','compMain','movMain','pedMain','alamMain','parteMain','tendMain','ctrlMain','quimMain','scrMain','acumMain','aibMain','tanquesMain','piasMain','ptcMain','avisosMain'];
+const TAB_IDS = ['tabLista','tabPlano','tabRed','tabCiclaje','tabComp','tabMov','tabPed','tabAlam','tabParte','tabTend','tabCtrl','tabQuim','tabScr','tabAcum','tabAib','tabTanques','tabPias','tabPtc','tabAcue','tabAvisos'];
+const MAIN_IDS = ['main','planoMain','redMain','ciclajeMain','compMain','movMain','pedMain','alamMain','parteMain','tendMain','ctrlMain','quimMain','scrMain','acumMain','aibMain','tanquesMain','piasMain','ptcMain','acueMain','avisosMain'];
 function switchTab(activeTabId, activeMainId){
   if(window.__seccionListo && seccionActual !== activeTabId) entrarSeccion(activeTabId);
   movMarcarVistos(activeTabId);
@@ -11405,6 +11450,13 @@ function tendRefrescarSiAbierta(){
     clearTimeout(q._t);
     q._t = setTimeout(() => { if(q.style.display !== 'none' && !escribiendo()) ({ ctrlMain: renderControles, quimMain: renderQuimicos, scrMain: renderScraper, acumMain: renderAcumulados })[id](); }, 400);
   });
+  // Acueducto: lo que llega de otros equipos se ve al toque (lo que se esta cargando queda guardado en ACUE_BORR)
+  if(typeof acueActualizarTile === 'function') acueActualizarTile();
+  const am = document.getElementById('acueMain');
+  if(am && am.style.display !== 'none'){
+    clearTimeout(am._t);
+    am._t = setTimeout(() => { if(am.style.display !== 'none' && !(am.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) renderAcueducto(); }, 400);
+  }
   const m = document.getElementById('tendMain');
   if(!m || m.style.display === 'none') return;
   clearTimeout(tendTimer);
@@ -12002,6 +12054,141 @@ document.getElementById('tabComp').addEventListener('click', () => {
   renderComp();
 });
 
+// ---------------- Acueducto (lo que el operador ve en la pantalla "CENTENARIO - ACUEDUCTO" del Scada) ----------------
+// Una solapa por zona: estado de cada bomba (Marcha / Parada / Falla) y las presiones, caudales y niveles.
+// No hay coleccion nueva (las reglas de Firestore son cerradas): cada guardado va a historial_mediciones con
+// tipo 'acueducto' y grupo = zona. Los numeros van en vals (asi sirven para Tendencia); el estado de las bombas va
+// en vals como numero (b_<bomba>: 1 marcha, 0 parada, 2 falla) y tambien en texto en 'bombas'.
+const ACUE_ZONAS = [
+  { id: 'toma', tab: 'TOMA RÍO', titulo: 'Toma de río', bombas: ['P110A', 'P110B', 'P110C', 'P110D'],
+    lect: [['PI-101', 'kg/cm²'], ['FI-110', 'm³/d'], ['PIC-110 SP', 'kg/cm²']] },
+  { id: 'rebombeo', tab: 'REBOMBEO', titulo: 'Rebombeo', bombas: ['P210A', 'P210B', 'P210C', 'P210D'],
+    lect: [['PI-202', 'kg/cm²'], ['PI-201', 'kg/cm²'], ['PIC-210 SP', 'kg/cm²']] },
+  { id: 'tk111', tab: 'TK-111', titulo: 'Rerebombeo · TK-111', bombas: ['P-150'],
+    tanques: [{ nombre: 'TK-111', med: ['LI-111'], sp: 'LIC-111 SP' }],
+    lect: [['LI-111', 'cm'], ['LIC-111 SP', 'cm'], ['LIC-111 CV', '%'], ['FI-111', 'm³/d'], ['FI-031', 'm³/d'], ['FI-032 (YPF)', 'm³/d']] },
+  { id: 'pisef', tab: 'PISE FILTROS', titulo: 'PISE filtros', bombas: ['→ PTG', '→ CC', '→ RCI'],
+    tanques: [{ nombre: 'TK-109', med: ['LI-109A', 'LI-109B'] }, { nombre: 'TK-110', med: ['LI-110A', 'LI-110B'] }],
+    lect: [['LI-109A', 'cm'], ['LI-109B', 'cm'], ['LI-110A', 'cm'], ['LI-110B', 'cm'], ['FI-041 (PTG)', 'm³/d'], ['FI-054 (CC)', 'm³/d']] },
+  { id: 'piseb', tab: 'PISE BOMBAS', titulo: 'PISE bombas', bombas: ['P1209G', 'P1209H'],
+    lect: [['PIC-1209B SP', 'kg/cm²'], ['PI-1209A', 'g/cm²'], ['PI-1209B', 'kg/cm²'], ['PI-1209GA', 'g/cm²'], ['PI-1209GB', 'kg/cm²'], ['PI-1209HA', 'kg/cm²'], ['PI-1209HB', 'g/cm²'], ['FI-1209S', 'm³/d']] },
+  { id: 'aire', tab: 'AIRE', titulo: 'Aire instrumentos', bombas: ['K-150'], esCompresor: true,
+    lect: [['PI-150', 'kg/cm²']] }
+];
+const ACUE_ESTADOS = [['Marcha', 1, 'm'], ['Parada', 0, 'p'], ['Falla', 2, 'f']];
+var acueZonaSel = safeGet('acue_zona', 'toma');
+var ACUE_BORR = {}; // lo tocado y todavia no guardado, por zona (la pantalla se redibuja cuando llega el historial)
+function acueKey(n){ return String(n).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, ''); }
+function acueEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function acueFmt(n){ return n == null ? '' : String(n).replace('.', ','); }
+// guardados de una zona, del mas nuevo al mas viejo
+function acueCargas(zid){ return (HIST || []).filter(h => h.tipo === 'acueducto' && h.grupo === zid).sort((a, b) => b.ts - a.ts); }
+// estado de una bomba en la ultima carga ('Marcha' | 'Parada' | 'Falla' | '')
+function acueEstadoBomba(zid, b){
+  const u = acueCargas(zid)[0];
+  if(!u) return '';
+  if(u.bombas && u.bombas[b]) return u.bombas[b];
+  const v = u.vals ? u.vals['b_' + acueKey(b)] : null;
+  const e = ACUE_ESTADOS.find(x => x[1] === v);
+  return e ? e[0] : '';
+}
+function acueClaseEstado(e){ return e === 'Marcha' ? 'm' : (e === 'Falla' ? 'f' : (e === 'Parada' ? 'p' : '')); }
+function acueEnFalla(){
+  const out = [];
+  ACUE_ZONAS.forEach(z => z.bombas.forEach(b => { if(acueEstadoBomba(z.id, b) === 'Falla') out.push(b); }));
+  return out;
+}
+// tarjeta del Inicio: un cuadradito por bomba y si hay alguna en falla
+function acueActualizarTile(){
+  const sub = document.getElementById('iniAcueSub'), mini = document.getElementById('iniAcueMini');
+  if(!sub || !mini) return;
+  const hay = ACUE_ZONAS.some(z => acueCargas(z.id).length);
+  mini.innerHTML = hay ? ACUE_ZONAS.map(z => '<span class="g">' + z.bombas.map(b => `<i class="${acueClaseEstado(acueEstadoBomba(z.id, b))}"></i>`).join('') + '</span>').join('') : '';
+  const f = acueEnFalla();
+  sub.textContent = !hay ? 'Toma de río, rebombeos, PISE y aire' : (f.length ? f.length + (f.length === 1 ? ' bomba en falla: ' : ' bombas en falla: ') + f.join(', ') : 'Sin bombas en falla');
+  sub.classList.toggle('acu-falla', f.length > 0);
+}
+function renderAcueducto(){
+  const main = document.getElementById('acueMain');
+  if(!main) return;
+  iniciarTendenciaSync();
+  const z = ACUE_ZONAS.find(x => x.id === acueZonaSel) || ACUE_ZONAS[0];
+  acueZonaSel = z.id;
+  const cargas = acueCargas(z.id);
+  const ult = cargas[0];
+  const borr = ACUE_BORR[z.id] || {};
+  const valAnt = (k) => { const h = cargas.find(c => c.vals && c.vals[acueKey(k)] != null); return h ? { v: h.vals[acueKey(k)], ts: h.ts } : null; };
+  const esCaudal = (k) => /^FI-/.test(k);
+  const tanqueHtml = (t) => {
+    const vals = t.med.map(m => { const x = borr[acueKey(m)] != null ? histNum(borr[acueKey(m)]) : (valAnt(m) ? valAnt(m).v : null); return x; });
+    const sp = t.sp ? (borr[acueKey(t.sp)] != null ? histNum(borr[acueKey(t.sp)]) : (valAnt(t.sp) ? valAnt(t.sp).v : null)) : null;
+    // escala solo para el dibujo: hasta el set point o 700 cm (no se conoce la altura real de cada tanque)
+    const tope = Math.max(700, sp || 0, ...vals.filter(v => v != null)) * 1.05;
+    return `<div class="acu-tk"><div class="acu-g">${vals.map(v => `<i style="height:${v == null ? 0 : Math.max(2, Math.round(v / tope * 100))}%"></i>`).join('')}${sp ? `<div class="acu-sp" style="bottom:${Math.round(sp / tope * 100)}%"></div>` : ''}</div>
+      <div><span class="acu-l">${acueEsc(t.nombre)}</span><b>${vals.map(v => v == null ? '–' : acueFmt(v)).join(' / ')}</b><small>cm${t.med.length > 1 ? ' · A / B' : ''}${sp ? ' · SP ' + acueFmt(sp) : ''}</small></div></div>`;
+  };
+  main.innerHTML = `
+    <div class="acu-wrap">
+      <div class="acu-zonas">${ACUE_ZONAS.map(x => `<button type="button" class="tab-btn acu-zona${x.id === z.id ? ' active' : ''}" data-z="${x.id}">${x.tab}${x.bombas.some(b => acueEstadoBomba(x.id, b) === 'Falla') ? '<span class="acu-dot"></span>' : ''}</button>`).join('')}</div>
+      <h2 class="acu-tit">${acueEsc(z.titulo)}</h2>
+      ${z.tanques ? `<div class="acu-tks">${z.tanques.map(tanqueHtml).join('')}</div>` : ''}
+      <div class="acu-l">${z.esCompresor ? 'COMPRESOR' : (z.bombas.length > 1 ? 'BOMBAS' : 'BOMBA')}</div>
+      <div class="acu-bombas">${z.bombas.map(b => {
+        const e = borr['__' + b] || acueEstadoBomba(z.id, b);
+        return `<div class="acu-bomba${e === 'Falla' ? ' falla' : ''}" data-b="${acueEsc(b)}"><b>${acueEsc(b)}</b>
+          <div class="acu-seg">${ACUE_ESTADOS.map(s => `<button type="button" data-e="${s[0]}" class="${e === s[0] ? 'on ' + s[2] : ''}">${s[0].toUpperCase()}</button>`).join('')}</div></div>`;
+      }).join('')}</div>
+      <div class="acu-l">LECTURAS</div>
+      <div class="acu-lect">${z.lect.map(([k, u]) => {
+        const a = valAnt(k);
+        const v = borr[acueKey(k)] != null ? borr[acueKey(k)] : '';
+        return `<label class="acu-f"><span>${acueEsc(k)}</span><span class="acu-in"><input type="text" inputmode="decimal" data-k="${acueEsc(k)}" value="${acueEsc(v)}" placeholder="${a ? acueFmt(a.v) : ''}"><em>${u}</em></span>
+          <small class="acu-ant" data-ant="${acueEsc(k)}">${a ? 'antes ' + acueFmt(a.v) + ' · ' + hhmmDeTs(a.ts) : '&nbsp;'}</small></label>`;
+      }).join('')}
+        <label class="acu-f acu-nota"><span>NOTA</span><textarea rows="2" id="acuNota" placeholder="ej: P210B salta por sobrecarga">${acueEsc(borr.__nota || '')}</textarea></label>
+      </div>
+      <button type="button" class="save-btn acu-guardar" id="acuGuardar">Guardar ${acueEsc(z.titulo.split(' · ')[0].toLowerCase())}</button>
+      <div class="acu-ult">${ult ? 'Última carga ' + pedIso(new Date(ult.ts)).split('-').reverse().slice(0, 2).join('/') + ' ' + hhmmDeTs(ult.ts) + ' · ' + acueEsc(ult.por || '') + (ult.nota ? ' · “' + acueEsc(ult.nota) + '”' : '') : 'Todavía no se cargó esta zona.'}</div>
+    </div>`;
+  const recordar = () => {
+    const b = ACUE_BORR[z.id] = ACUE_BORR[z.id] || {};
+    main.querySelectorAll('.acu-lect input').forEach(i => { if(i.value.trim()) b[acueKey(i.dataset.k)] = i.value.trim(); else delete b[acueKey(i.dataset.k)]; });
+    const n = document.getElementById('acuNota'); if(n) b.__nota = n.value;
+  };
+  // un caudal negativo (como FI-111 / FI-031 en el Scada) se marca para revisar, pero se puede guardar igual
+  const marcarNeg = (i) => { const n = histNum(i.value); i.parentNode.classList.toggle('neg', esCaudal(i.dataset.k) && n != null && n < 0); };
+  main.querySelectorAll('.acu-lect input').forEach(i => { marcarNeg(i); i.addEventListener('input', () => { marcarNeg(i); recordar(); }); });
+  const nota = document.getElementById('acuNota'); if(nota) nota.addEventListener('input', recordar);
+  main.querySelectorAll('.acu-zona').forEach(b => b.addEventListener('click', () => { acueZonaSel = b.dataset.z; safeSet('acue_zona', acueZonaSel); renderAcueducto(); }));
+  main.querySelectorAll('.acu-bomba').forEach(card => card.querySelectorAll('.acu-seg button').forEach(btn => btn.addEventListener('click', () => {
+    const bo = ACUE_BORR[z.id] = ACUE_BORR[z.id] || {};
+    recordar();
+    bo['__' + card.dataset.b] = btn.dataset.e;
+    renderAcueducto();
+  })));
+  document.getElementById('acuGuardar').addEventListener('click', () => {
+    recordar();
+    const b = ACUE_BORR[z.id] || {};
+    const vals = {}, bombas = {};
+    z.lect.forEach(([k]) => { if(b[acueKey(k)] != null){ const n = histNum(b[acueKey(k)]); if(n != null) vals[acueKey(k)] = n; } });
+    // estado de cada bomba: lo tocado ahora o, si no se toco, el de la ultima carga (asi cada carga queda completa)
+    z.bombas.forEach(bo => { const e = b['__' + bo] || acueEstadoBomba(z.id, bo); if(e){ bombas[bo] = e; vals['b_' + acueKey(bo)] = ACUE_ESTADOS.find(s => s[0] === e)[1]; } });
+    const tocoAlgo = Object.keys(b).some(k => k !== '__nota') || (b.__nota || '').trim();
+    if(!tocoAlgo || !Object.keys(vals).length){ alert('Marcá el estado de las bombas o cargá alguna lectura antes de guardar.'); return; }
+    if(!puedeModificar()) return;
+    if(!firestoreOk){ alert('No hay conexion con el guardado compartido. Revisa tu internet e intenta de nuevo.'); return; }
+    histRegistrar('acueducto', z.id, z.titulo, vals, Date.now(), null, { bombas, nota: (b.__nota || '').trim(), zona: z.titulo });
+    delete ACUE_BORR[z.id];
+    movToast('Guardado: ' + z.titulo + '.');
+    renderAcueducto();
+    acueActualizarTile();
+  });
+}
+document.getElementById('tabAcue').addEventListener('click', () => {
+  switchTab('tabAcue', 'acueMain');
+  renderAcueducto();
+});
+
 // arranca mostrando el Plano por defecto (ya con todo declarado)
 renderPlano();
 
@@ -12010,7 +12197,7 @@ renderPlano();
 // "‹ Inicio" o el boton Atras del celular vuelven. Dentro de Gas y de Petroleo quedan las
 // pestañas hermanas para pasar de una a otra sin volver al inicio.
 const SECCION_TITULO = { tabLista: 'Pozos de gas', tabPlano: 'Plano (colectoras)', tabRed: 'Red', tabCiclaje: 'Ciclaje del día', tabComp: 'Compresión BP',
-  tabMov: 'Últimos movimientos', tabPed: 'Por hacer', tabAlam: 'Equipo de alambre', tabParte: 'Parte en vivo', tabTend: 'Tendencia', tabCtrl: 'Controles', tabQuim: 'Químicos', tabScr: 'Scraper', tabAcum: 'Acumulados', tabAib: 'AIB', tabTanques: 'Baterías', tabPias: 'Pías 2', tabPtc: 'PTC', tabAvisos: 'Avisos' };
+  tabMov: 'Últimos movimientos', tabPed: 'Por hacer', tabAlam: 'Equipo de alambre', tabParte: 'Parte en vivo', tabTend: 'Tendencia', tabCtrl: 'Controles', tabQuim: 'Químicos', tabScr: 'Scraper', tabAcum: 'Acumulados', tabAib: 'AIB', tabTanques: 'Baterías', tabPias: 'Pías 2', tabPtc: 'PTC', tabAcue: 'Acueducto', tabAvisos: 'Avisos' };
 const SECCION_GRUPO = { tabLista: 'gas', tabPlano: 'gas', tabRed: 'gas', tabCiclaje: 'sup', tabPed: 'sup', tabAlam: 'sup', tabComp: 'gas', tabAib: 'oil', tabTanques: 'oil', tabCtrl: 'quim', tabQuim: 'quim', tabScr: 'quim', tabAcum: 'quim' };
 const SECCION_CON_BUSQUEDA = ['tabLista', 'tabPlano', 'tabRed', 'tabAvisos'];
 (function(){ const t = document.getElementById('iniParteTile'); if(t && esMovil()) t.style.display = 'none'; const ta = document.getElementById('tabAlam'); if(ta && esMovil()) ta.style.display = 'none'; const td = document.getElementById('iniTendBtn'); if(td && esMovil()) td.style.display = 'none'; })();
@@ -14602,11 +14789,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202611301700;
+var APP_VERSION = 202611301730;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202611301730, txt: 'Nueva sección Acueducto (en el inicio, junto a PTC): por zona del Scada, estado de cada bomba (marcha / parada / falla), tanques, presiones y caudales.' },
   { v: 202611301700, txt: 'Inicio: en lugar de los tanques, ahora se ven los avisos de mantenimiento abiertos (urgente / alta / media) y los dos más urgentes.' },
   { v: 202611301630, txt: 'AIB: nuevo motivo de paro “Sin producción”.' },
   { v: 202611301620, txt: 'Baterías 1 y 5: las bombas del bombeo a PTC aparecen destildadas; el operador elige cuál usa en cada bombeo.' },
@@ -14829,7 +15017,7 @@ exigirNombre();
   const origAv = refrescarMarcasAvisos;
   refrescarMarcasAvisos = function(){ origAv.apply(this, arguments); if(document.body.classList.contains('modo-inicio')) ctRender(); };
   const orig = inicioActualizar;
-  inicioActualizar = function(){ orig.apply(this, arguments); ctRender(); };
+  inicioActualizar = function(){ orig.apply(this, arguments); ctRender(); if(typeof acueActualizarTile === 'function') acueActualizarTile(); };
   setInterval(() => { if(document.body.classList.contains('modo-inicio') && !document.hidden) ctRender(); }, 30e3);
   ctRender();
 
@@ -14856,7 +15044,7 @@ exigirNombre();
     window.scrollTo(0, 0);
   });
   const grupoDe = { tabLista: 'gas', tabPlano: 'gas', tabRed: 'gas', tabComp: 'gas', tabPed: 'ped', tabCiclaje: 'ped', tabAlam: 'ped', tabParte: 'par',
-    tabTanques: 'oil', tabAib: 'oil', tabPias: 'oil', tabPtc: 'oil' };
+    tabTanques: 'oil', tabAib: 'oil', tabPias: 'oil', tabPtc: 'oil', tabAcue: 'oil' };
   function marcarNav(){
     const k = seccionActual ? (grupoDe[seccionActual] || '') : 'ini';
     nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.getAttribute('data-k') === k));
