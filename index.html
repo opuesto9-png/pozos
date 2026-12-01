@@ -1938,6 +1938,12 @@ body.modo-inicio .ct-reloj{ display:block; position:absolute; right:18px; top:20
 .bombeo-check input{ accent-color:var(--ct-verde); }
 .tk-save{ border-radius:6px; }
 
+/* parte en vivo: aviso de lo cargado antes de las 9 (queda en el dia anterior) */
+.pv-antes9{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; border:1px solid rgba(90,180,255,.45); background:rgba(90,180,255,.07); border-radius:8px; padding:9px 11px; font-size:.84rem; color:var(--text); }
+.pv-antes9 span{ flex:1 1 220px; line-height:1.4; }
+.pv-antes9 button{ flex:none; background:transparent; border:1px solid #5AB4FF; color:#5AB4FF; border-radius:6px; padding:7px 12px; font-family:var(--ct-mono); font-size:.74rem; cursor:pointer; }
+.pv-antes9 button:hover{ background:rgba(90,180,255,.12); }
+
 /* ---------- Acueducto ---------- */
 .acu-wrap{ display:flex; flex-direction:column; gap:10px; padding:4px 0 30px; max-width:760px; margin:0 auto; }
 .acu-zonas{ display:flex; flex-wrap:wrap; gap:6px; }
@@ -11180,10 +11186,25 @@ function renderParteVivo(){
     html += `<div class="pv-pend"><div class="pv-pend-t">Falta hacer en el día <span>${pend.length}</span></div><div class="pv-pend-l">` +
       pend.map(i => `<span class="pv-chip${i.atrasado ? ' atr' : ''}"><em>${i.tipo}</em> ${parteEsc(i.txt)}${i.atrasado ? ' · atrasado' : ''}</span>`).join('') + `</div></div>`;
   }
+  // Baterias y Agua van de 9 a 9: lo cargado HOY antes de las 09:00 es del dia anterior y, pasadas las 9, deja de
+  // verse en "Hoy". Para que no parezca perdido, se avisa en esas hojas cuanto hay y se ofrece ir a ese dia.
+  const antes9 = {};
+  if(esHoy && ahora >= d.ini9.getTime()){
+    const diaAnt = pedSumarDias(hoyIso, -1);
+    const medianoche = new Date(d.ini9); medianoche.setHours(0, 0, 0, 0);
+    parteVivoDatos(diaAnt).hojas.filter(h => h.id === 'bat' || h.id === 'agua').forEach(h => {
+      const porInst = {};
+      h.filas.filter(f => f.ts >= medianoche.getTime() && f.ts < d.ini9.getTime()).forEach(f => { const k = f.celdas[1] || 'Sin instalación'; porInst[k] = (porInst[k] || 0) + 1; });
+      const ks = Object.keys(porInst).sort();
+      if(ks.length) antes9[h.id] = { iso: diaAnt, txt: ks.map(k => k + ': ' + porInst[k]).join(' · ') };
+    });
+  }
   d.hojas.forEach(h => {
     html += `<section class="pv-hoja" data-hoja="${h.id}">
       <div class="pv-hh"><div><span class="pv-ht">${h.titulo}</span> <span class="pv-hs">${parteEsc(h.sub)} · ${h.filas.length} fila${h.filas.length === 1 ? '' : 's'}</span></div>
         ${h.filas.length ? `<button type="button" class="pv-copiar" data-hoja="${h.id}">Copiar</button>` : ''}</div>`;
+    const a9 = antes9[h.id];
+    if(a9) html += `<div class="pv-antes9"><span>Lo cargado hoy antes de las 09:00 (${parteEsc(a9.txt)}) va en el día de 9 a 9 que cerró a las 9: está en el día ${parteEsc(pedNombreDia(a9.iso).num)}.</span><button type="button" data-pdia="${a9.iso}">Ver día ${parteEsc(pedNombreDia(a9.iso).num)}</button></div>`;
     if(!h.filas.length){
       html += `<div class="pv-vacio">${esHoy ? 'Todavía no hay nada cargado hoy.' : 'Nada cargado ese día.'}</div></section>`;
       return;
@@ -14789,11 +14810,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202611301740;
+var APP_VERSION = 202612010935;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612010935, txt: 'Parte en vivo: si cargaste Baterías o Agua antes de las 9, en "Hoy" te avisa que está en el día anterior, con un botón para ir directo.' },
   { v: 202611301740, txt: 'Celu: en Acueducto ya no se marca el botón Petróleo de abajo.' },
   { v: 202611301730, txt: 'Nueva sección Acueducto (en el inicio, junto a PTC): por zona del Scada, estado de cada bomba (marcha / parada / falla), tanques, presiones y caudales.' },
   { v: 202611301700, txt: 'Inicio: en lugar de los tanques, ahora se ven los avisos de mantenimiento abiertos (urgente / alta / media) y los dos más urgentes.' },
