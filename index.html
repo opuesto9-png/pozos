@@ -5149,6 +5149,12 @@ function renderCardEdit(rec, bat){
     ? convertPresionText(String(rec.presion), 'psi').replace(/\s*psi$/i, '')
     : String(rec.presion));
   const horaCierreOriginal = horaCierreVal;
+  // Pozo CERRADO: la apertura vieja NO se precarga en el casillero (va abajo como referencia). Antes venia escrita
+  // y, si la reapertura de hoy era a la misma hora (pozos que abren siempre 00:00, ciclaje), al tocar Guardar la
+  // app veia "no cambio nada": el pozo seguia cerrado y el pedido no se tachaba. Igual con el cierre en un pozo
+  // ABIERTO que traiga un cierre viejo. Casillero vacio al guardar = se deja como estaba.
+  const aperturaRef = (rec.estado === 'Cerrado' && horaCierreVal && horaAperturaVal) ? horaAperturaVal : '';
+  const cierreRef = (rec.estado === 'Abierto' && horaAperturaVal && horaCierreVal) ? horaCierreVal : '';
 
   // ultimas velas lanzadas a este pozo (solo para mostrar como referencia, no se editan aca)
   const ultimasVelas = velasDePozo(rec.pozo).slice(0, 3);
@@ -5171,9 +5177,10 @@ function renderCardEdit(rec, bat){
         <div>
           <div class="time-label">Apertura</div>
           <div class="input-with-clear">
-            <input type="time" class="edit-input time-input" id="horaApertura" value="${horaAperturaVal}">
+            <input type="time" class="edit-input time-input" id="horaApertura" value="${aperturaRef ? '' : horaAperturaVal}">
             <button type="button" class="field-clear-btn" id="clearHoraApertura" title="Borrar apertura">&times;</button>
           </div>
+          ${aperturaRef ? `<div class="edit-hint">Abrió la vez anterior a las ${aperturaRef}. Poné la hora de esta apertura (aunque sea la misma).</div>` : ''}
           <div class="time-label" style="margin-top:8px;">Presion apertura (${pressureUnit === 'psi' ? 'psi' : 'kg/cm2'})</div>
           <div class="input-with-clear">
             <input type="text" inputmode="decimal" class="edit-input" data-key="presion" value="" placeholder="${presionPrefill ? 'anterior: ' + presionPrefill.replace(/"/g,'&quot;') : ''}">
@@ -5183,9 +5190,10 @@ function renderCardEdit(rec, bat){
         <div>
           <div class="time-label">Cierre</div>
           <div class="input-with-clear">
-            <input type="time" class="edit-input time-input" id="horaCierre" value="${horaCierreVal}">
+            <input type="time" class="edit-input time-input" id="horaCierre" value="${cierreRef ? '' : horaCierreVal}">
             <button type="button" class="field-clear-btn" id="clearHoraCierre" title="Borrar cierre">&times;</button>
           </div>
+          ${cierreRef ? `<div class="edit-hint">Cerró la vez anterior a las ${cierreRef}. Poné la hora de este cierre (aunque sea la misma).</div>` : ''}
           <div class="time-label" style="margin-top:8px;">Presion cierre (${pressureUnit === 'psi' ? 'psi' : 'kg/cm2'})</div>
           <div class="input-with-clear">
             <input type="text" inputmode="decimal" class="edit-input" id="presionCierre" placeholder="${rec.presionCierre ? 'anterior: ' + convertPresionText(rec.presionCierre + ' kg/cm2', pressureUnit) : ''}">
@@ -5321,6 +5329,10 @@ function renderCardEdit(rec, bat){
 
     let hA = document.getElementById('horaApertura').value;
     let hC = document.getElementById('horaCierre').value;
+    // casillero que venia vacio a proposito (ver aperturaRef / cierreRef): vacio = queda como estaba;
+    // con una hora = maniobra NUEVA, aunque sea la misma hora que la vez anterior
+    if(aperturaRef){ if(!hA) hA = horaAperturaOriginal; else card.dataset.tocoApertura = '1'; }
+    if(cierreRef){ if(!hC) hC = horaCierreOriginal; else card.dataset.tocoCierre = '1'; }
     // confusion de 12 horas (AM/PM): ej. a la 01:30 se carga "12:30" queriendo decir 00:30
     [['horaApertura', 'apertura'], ['horaCierre', 'cierre']].forEach(([id, que]) => {
       const el = document.getElementById(id);
@@ -14850,11 +14862,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612050330;
+var APP_VERSION = 202612050350;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612050350, txt: 'Ficha del pozo: con el pozo cerrado, el casillero de Apertura viene vacío (la hora anterior queda abajo de referencia). Así una reapertura a la misma hora de siempre ya no se pierde.' },
   { v: 202612050330, txt: 'Pedidos: "Abrir" o "Cerrar" un pozo se tacha solo aunque la hora cargada sea la misma de la vez anterior (ej: el pozo abre siempre 00:00).' },
   { v: 202612050310, txt: 'Ficha del pozo: corregir un dato que ya habías guardado (por ejemplo la hora de apertura) ahora queda al toque, aunque haya poca señal.' },
   { v: 202612010940, txt: 'Parte en vivo: las mediciones de Baterías de antes de las 9 se pueden ver en "Hoy" con el botón "Agregar al día operativo". El reporte no cambia.' },
