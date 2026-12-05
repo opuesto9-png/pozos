@@ -5613,6 +5613,10 @@ function renderCardEdit(rec, bat){
       const despues = (newFields[k] === undefined || newFields[k] === null) ? '' : newFields[k];
       return String(antes) !== String(despues);
     });
+    // una apertura / un cierre NUEVO cuenta como cambio aunque la hora sea la misma de la vez anterior (ej: el
+    // pozo abre siempre a las 00:00): si no, Movimientos y los pedidos ("Abrir Ce-1505") no se enteraban
+    if(aperturaCambio && hA && !changedKeys.includes('horaApertura')) changedKeys.push('horaApertura');
+    if(cierreCambio && hcEfectivo && !changedKeys.includes('horaCierre')) changedKeys.push('horaCierre');
 
     const recAntes = Object.assign({}, rec);
     Object.assign(rec, newFields);
@@ -10381,6 +10385,11 @@ function pedNormPozo(t){ t = String(t || '').trim(); if(/^\d/.test(t)) t = 'Ce-'
 function pedBuscarCumplimiento(p){
   const c = Math.max(p.creadoTs || 0, pedInicioDia(pedFechaDe(p)));
   const desp = (r) => pedTs(r) > c;
+  // primera maniobra registrada de ese tipo despues de 'desde' (registro de maniobras). Hace falta porque la
+  // ficha solo marca la hora como "cambiada" si es distinta a la anterior: si el pozo ya tenia esa misma hora
+  // de otro dia (ej: abre siempre 00:00), la apertura nueva no tachaba el pedido aunque estuviera cargada.
+  const manDesp = (tipo, desde) => (MANIOBRAS || []).filter(e => e.pozo === p.objetivo && e.tipo === tipo && e.ts && !e._virtual && e.ts > desde).sort((a, b) => a.ts - b.ts)[0];
+  const evMan = (e) => (e.tipo === 'abrir' ? 'Abierto ' : 'Cerrado ') + (e.hora || hhmmDeTs(e.ts)) + (e.tipo === 'abrir' && e.presion && e.presion !== 's/d' && e.presionNueva !== false ? ' · ' + e.presion : '');
   if((p.tipo === 'abrir' || p.tipo === 'cerrar') && pedDuracion(p)){
     // "abrir por 2 h": 1) se abre -> queda EN CURSO con la hora en que hay que cerrarlo; 2) se cierra -> HECHO
     const r = POZOS.find(x => x.pozo === p.objetivo);
@@ -10391,12 +10400,21 @@ function pedBuscarCumplimiento(p){
     const txt1 = () => (p.tipo === 'abrir' ? 'Abierto ' : 'Cerrado ') + r[c1];
     const txt2 = () => (p.tipo === 'abrir' ? 'cerrado ' : 'reabierto ') + r[c2] + (p.tipo === 'abrir' && r.presionCierre ? ' (' + r.presionCierre + ' kg/cm²)' : '');
     if(!p.paso1Ts){
-      if(!(desp(r) && r[c1] && uf.includes(c1))) return null;
+      if(!(desp(r) && r[c1] && uf.includes(c1))){
+        // por el registro de maniobras (ver manDesp)
+        const m1 = manDesp(p.tipo === 'abrir' ? 'abrir' : 'cerrar', c);
+        if(!m1) return null;
+        const m2 = manDesp(p.tipo === 'abrir' ? 'cerrar' : 'abrir', m1.ts);
+        if(m2) return { por: m2.por, ts: m2.ts, ev: evMan(m1) + ' → ' + evMan(m2) };
+        return { fase: 1, por: m1.por, ts: m1.ts, ev: evMan(m1), hora1: m1.hora || hhmmDeTs(m1.ts), fin: pedSumarHoras(m1.hora || hhmmDeTs(m1.ts), pedDuracion(p)) };
+      }
       // se cargaron las dos horas juntas: queda hecho de una
       if(r[c2] && uf.includes(c2)) return { por: r.operador, ts: pedTs(r), ev: txt1() + ' → ' + txt2() };
       return { fase: 1, por: r.operador, ts: pedTs(r), ev: txt1(), hora1: r[c1], fin: pedSumarHoras(r[c1], pedDuracion(p)) };
     }
     if(pedTs(r) > p.paso1Ts && r[c2] && uf.includes(c2)) return { por: r.operador, ts: pedTs(r), ev: (p.paso1Ev || txt1()) + ' → ' + txt2() };
+    const m2 = manDesp(p.tipo === 'abrir' ? 'cerrar' : 'abrir', p.paso1Ts - 60e3);
+    if(m2) return { por: m2.por, ts: m2.ts, ev: (p.paso1Ev || txt1()) + ' → ' + evMan(m2) };
     return null;
   }
   if(p.tipo === 'abrir' || p.tipo === 'cerrar'){
@@ -10408,6 +10426,8 @@ function pedBuscarCumplimiento(p){
         : 'Cerrado ' + r.horaCierre + (r.presionCierre ? ' · ' + r.presionCierre + ' kg/cm²' : '');
       return { por: r.operador, ts: pedTs(r), ev };
     }
+    const m = manDesp(p.tipo === 'abrir' ? 'abrir' : 'cerrar', c);
+    if(m) return { por: m.por, ts: m.ts, ev: evMan(m) };
     // ya estaba hecho ANTES de que se cargara el pedido (ej: se cerro el pozo y despues el supervisor
     // cargo "cerrar"): si el pozo sigue en ese estado y la maniobra fue en el mismo dia, queda hecho
     const previo = pedHechoAntes(p, r);
@@ -14830,11 +14850,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612050310;
+var APP_VERSION = 202612050330;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612050330, txt: 'Pedidos: "Abrir" o "Cerrar" un pozo se tacha solo aunque la hora cargada sea la misma de la vez anterior (ej: el pozo abre siempre 00:00).' },
   { v: 202612050310, txt: 'Ficha del pozo: corregir un dato que ya habías guardado (por ejemplo la hora de apertura) ahora queda al toque, aunque haya poca señal.' },
   { v: 202612010940, txt: 'Parte en vivo: las mediciones de Baterías de antes de las 9 se pueden ver en "Hoy" con el botón "Agregar al día operativo". El reporte no cambia.' },
   { v: 202611301740, txt: 'Celu: en Acueducto ya no se marca el botón Petróleo de abajo.' },
