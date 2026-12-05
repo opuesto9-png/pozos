@@ -2075,6 +2075,7 @@ body.modo-inicio .ct-reloj{ display:block; position:absolute; right:18px; top:20
   <div class="toolbar">
     <button class="tab-btn export-btn" id="parteBtn">Enviar parte de campo <span id="pendCount" class="pend-badge" style="display:none;"></span></button>
     <button class="tab-btn export-btn" id="exportarTodoBtn">Exportar todo</button>
+    <button class="tab-btn export-btn" id="backupBtn" style="display:none;">Copia de seguridad</button>
     <button class="tab-btn export-btn" id="reporteBateriasBtn">Enviar reporte de Baterías <span id="pendCountBaterias" class="pend-badge" style="display:none;"></span></button>
     <button class="tab-btn export-btn" id="reporteAguaBtn">Enviar reporte de Agua <span id="pendCountAgua" class="pend-badge" style="display:none;"></span></button>
     <button class="tab-btn export-btn" id="reportePtcBtn">Enviar reporte de PTC <span id="pendCountPtc" class="pend-badge" style="display:none;"></span></button>
@@ -2562,7 +2563,9 @@ function syncInstalarEscrituras(){
   };
   DP.delete = function(){
     if(!esSync(this)) return del0.apply(this, arguments);
-    const p = set0.call(this, { _borrado: true, _mod: TS() });
+    // la lapida se escribe ENCIMA del documento (merge): los datos quedan guardados y se pueden recuperar si se
+    // borro por error (antes la lapida reemplazaba todo y el dato se perdia). Para la app sigue siendo un borrado.
+    const p = set0.call(this, { _borrado: true, _mod: TS(), _borradoTs: Date.now(), _borradoPor: (typeof operadorName !== 'undefined' && operadorName) || 'Sin nombre' }, { merge: true });
     escrVigilar(p, this.parent.id);
     syncTrasEscribir(this);
     return p;
@@ -2672,7 +2675,8 @@ function syncVivo(nombre, cfg, onSnap, onErr){
     try { onSnap(snap); } catch(e) { console.error('sync ' + nombre, e); }
     syncMetaPoner(nombre, { n: docs.length });
   }
-  const yo = { aplicar, emitir, nombre };
+  // datos = lo que este equipo tiene de la coleccion (para la copia de seguridad, sin leer nada de la base)
+  const yo = { aplicar, emitir, nombre, datos: () => [...mapa.entries()].map(([id, r]) => Object.assign({ _id: id }, r.data)) };
   SYNC_COLS[nombre] = yo;
   const errorDe = (e) => { console.error('Firestore sync error (' + nombre + ')', e); if(onErr) onErr(e); };
 
@@ -5815,6 +5819,30 @@ document.getElementById('exportarTodoBtn').addEventListener('click', () => {
   try { exportarTodoExcel(); } catch(err) { alert('Error al generar el respaldo: ' + (err && err.message ? err.message : err)); }
 });
 
+// ---- Copia de seguridad completa (archivo .json) ----
+// La base no tiene respaldo propio: si algo se borra o se pisa, no hay de donde recuperarlo. Esta copia guarda TODO lo
+// que este equipo tiene sincronizado (cada coleccion, tal cual esta en la base) en un archivo que queda en la compu.
+// No lee nada de la base (sale de la memoria), asi que no gasta el plan gratuito. Conviene bajarla una vez por semana.
+function appCopiaSeguridad(){
+  const cols = {};
+  let total = 0;
+  Object.keys(SYNC_COLS).forEach(n => { try { const l = SYNC_COLS[n].datos ? SYNC_COLS[n].datos() : []; cols[n] = l; total += l.length; } catch(e) {} });
+  const conv = (k, v) => (v && typeof v === 'object' && typeof v.toMillis === 'function') ? { _ts: v.toMillis(), fecha: new Date(v.toMillis()).toISOString() } : v;
+  const copia = { app: 'Centenario Interactivo', version: APP_VERSION, generada: new Date().toISOString(), por: operadorName || '', documentos: total, colecciones: cols };
+  const blob = new Blob([JSON.stringify(copia, conv)], { type: 'application/json' });
+  const d = new Date(), z = (n) => String(n).padStart(2, '0');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'copia-centenario-' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  try { localStorage.setItem('copia_ultima', String(Date.now())); } catch(e) {}
+  movToast('Copia de seguridad descargada: ' + total + ' datos de ' + Object.keys(cols).length + ' secciones. Guardala en una carpeta o en el mail.');
+}
+document.getElementById('backupBtn').addEventListener('click', () => {
+  try { appCopiaSeguridad(); } catch(err) { alert('No se pudo armar la copia: ' + (err && err.message ? err.message : err)); }
+});
+
 // el boton de enviar parte se habilita recien a partir de las 6:00 am (asi no se manda antes de que
 // termine de cargarse el dia operativo, que va de 6am a 6am del dia siguiente), y SOLO se muestra en
 // el dispositivo marcado como "principal" (por dispositivo, guardado en este navegador nada mas).
@@ -5974,6 +6002,8 @@ function actualizarBotonParte(){
   const bateriasBtn = document.getElementById('reporteBateriasBtn');
   const aguaBtn = document.getElementById('reporteAguaBtn');
   if(exportarBtn) exportarBtn.style.display = esDispositivoPrimario ? '' : 'none';
+  const backupBtn = document.getElementById('backupBtn');
+  if(backupBtn) backupBtn.style.display = esDispositivoPrimario ? '' : 'none';
   // sin restriccion horaria: con la clave para guardar cambios ya alcanza, quien maneja la compu
   // puede mandar estos reportes en cualquier momento
   if(bateriasBtn) bateriasBtn.style.display = esDispositivoPrimario ? '' : 'none';
@@ -12398,7 +12428,8 @@ function abrirMenuEnviar(){
     ['reporteAguaBtn', 'Enviar reporte de Agua', 'pendCountAgua'],
     ['reportePtcBtn', 'Enviar reporte de PTC', 'pendCountPtc'],
     ['reporteCompBtn', 'Enviar reporte de Compresión', 'pendCountComp'],
-    ['exportarTodoBtn', 'Exportar todo', null]
+    ['exportarTodoBtn', 'Exportar todo', null],
+    ['backupBtn', 'Copia de seguridad (archivo con todos los datos)', null]
   ].filter(([id]) => { const e = document.getElementById(id); return e && e.style.display !== 'none'; });
   card.innerHTML = `
     <div class="card-head">
@@ -12565,8 +12596,15 @@ function maniobraTsFicha(rec, o){
 function maniobraId(pozo, tipo, ts){ return String(pozo).replace(/[\/\s]/g, '_') + '_' + tipo + '_' + Math.round(ts / 60e3); }
 // si en la ficha se CORRIGIO la hora de la misma maniobra (no es una nueva), el registro viejo se reemplaza
 function maniobraCorrigeA(antes, nuevos, aperturaCambio, cierreCambio){
-  if(nuevos.estado === 'Abierto' && antes.estado === 'Abierto' && aperturaCambio && !cierreCambio && antes.tsApertura) return maniobraId(antes.pozo, 'abrir', antes.tsApertura);
-  if(nuevos.estado === 'Cerrado' && antes.estado === 'Cerrado' && cierreCambio && !aperturaCambio && antes.tsCierre) return maniobraId(antes.pozo, 'cerrar', antes.tsCierre);
+  // Solo es una CORRECCION (se reemplaza el registro viejo) si la hora vieja y la nueva son del mismo dia operativo y
+  // estan a menos de 6 h. Si no, son dos maniobras distintas (ej: falto cargar un cierre en el medio): se guardan las
+  // dos y no se borra ninguna. Antes cualquier "abrir sobre abierto" borraba la apertura anterior.
+  const mismaManiobra = (tsViejo, tsNuevo) => !!tsViejo && !!tsNuevo && Math.abs(tsNuevo - tsViejo) < 6 * 3600e3
+    && inicioDiaOperativo(new Date(tsViejo)).getTime() === inicioDiaOperativo(new Date(tsNuevo)).getTime();
+  if(nuevos.estado === 'Abierto' && antes.estado === 'Abierto' && aperturaCambio && !cierreCambio && antes.tsApertura
+    && mismaManiobra(antes.tsApertura, nuevos.tsApertura)) return maniobraId(antes.pozo, 'abrir', antes.tsApertura);
+  if(nuevos.estado === 'Cerrado' && antes.estado === 'Cerrado' && cierreCambio && !aperturaCambio && antes.tsCierre
+    && mismaManiobra(antes.tsCierre, nuevos.tsCierre)) return maniobraId(antes.pozo, 'cerrar', antes.tsCierre);
   return '';
 }
 function maniobraRegistrar(rec, o){
@@ -14908,11 +14946,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612050355;
+var APP_VERSION = 202612052030;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612052030, txt: 'Compu principal: botón "Copia de seguridad" que baja un archivo con todos los datos. Lo que se borra queda guardado en la base (se puede recuperar). Corregir una maniobra ya no borra otra distinta.' },
   { v: 202612050355, txt: 'Más seguridad al cargar: si la base rechaza un guardado, la app avisa; arriba se ve si hay guardados "sin subir" esperando señal; el ciclaje y las velas del parte ya no se pierden si después se guarda otra cosa del pozo.' },
   { v: 202612050350, txt: 'Ficha del pozo: con el pozo cerrado, el casillero de Apertura viene vacío (la hora anterior queda abajo de referencia). Así una reapertura a la misma hora de siempre ya no se pierde.' },
   { v: 202612050330, txt: 'Pedidos: "Abrir" o "Cerrar" un pozo se tacha solo aunque la hora cargada sea la misma de la vez anterior (ej: el pozo abre siempre 00:00).' },
