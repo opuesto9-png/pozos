@@ -2668,6 +2668,15 @@ function syncVivo(nombre, cfg, onSnap, onErr){
       const ch = snap.docChanges({ includeMetadataChanges: true });
       ch.forEach(c => {
         if(!c.doc.metadata.fromCache && !c.doc.metadata.hasPendingWrites && c.type !== 'removed') SYNC_STATS.servidor++;
+        // En esta consulta ("_mod > X") un 'removed' NUNCA es un borrado: los borrados son lapidas (_borrado).
+        // Pasa cuando se vuelve a guardar un doc que ya estaba en la lista: mientras el servidor no confirma la
+        // hora, _mod queda pendiente y el doc sale un momento de la consulta. Antes eso se tomaba como borrado y la
+        // ficha del pozo volvia a los datos de la lista original (con poca señal, la correccion "no tomaba").
+        if(c.type === 'removed'){
+          let d = null; try { d = c.doc.exists !== false ? c.doc.data() : null; } catch(e) {}
+          if(d) aplicar(c.doc, 'modified');
+          return;
+        }
         aplicar(c.doc, c.type);
       });
       if(primeraServ && !snap.metadata.fromCache){ primeraServ = false; if(!ch.length) SYNC_STATS.servidor++; } // consulta sin resultados: Firestore cobra 1
@@ -14821,11 +14830,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612010940;
+var APP_VERSION = 202612050310;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612050310, txt: 'Ficha del pozo: corregir un dato que ya habías guardado (por ejemplo la hora de apertura) ahora queda al toque, aunque haya poca señal.' },
   { v: 202612010940, txt: 'Parte en vivo: las mediciones de Baterías de antes de las 9 se pueden ver en "Hoy" con el botón "Agregar al día operativo". El reporte no cambia.' },
   { v: 202611301740, txt: 'Celu: en Acueducto ya no se marca el botón Petróleo de abajo.' },
   { v: 202611301730, txt: 'Nueva sección Acueducto (en el inicio, junto a PTC): por zona del Scada, estado de cada bomba (marcha / parada / falla), tanques, presiones y caudales.' },
