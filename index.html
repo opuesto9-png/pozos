@@ -64,6 +64,7 @@
   }
   .conn-badge.online{ background: #24391f; color:#a6d9a0; }
   .conn-badge.offline{ background: #3a201d; color:#e6a49d; }
+  .conn-badge.online.pend{ background: #3a2f12; color:#FFD466; }
   .mov-av-tag{ display:inline-flex; align-items:center; gap:6px; }
   .hab-banner{ margin: 10px 14px; padding: 12px 14px; border-radius: 10px; background: #3a2a10; border: 1px solid #c98a2b; color: #f3dcb2; font-size: .82rem; display:flex; flex-direction:column; gap:6px; }
   .hab-banner b{ color: #ffd48a; font-size: .9rem; }
@@ -2235,14 +2236,38 @@ if(!operadorName){
 }
 
 // ---------------- Indicador de conexion ----------------
+// Guardados en vuelo: cada guardado de datos de la operacion se cuenta hasta que la base lo confirma. Asi el
+// operador VE si algo quedo sin subir (sin señal) y, si la base lo rechaza, se le avisa en vez de perderse callado
+// (antes muchos guardados tenian .catch(() => {}) y un rechazo no lo notaba nadie).
+var ESCR_PEND = [];          // hora de inicio de cada guardado que la base todavia no confirmo
+var escrFallaUlt = 0;
+function escrVigilar(p, col){
+  if(!p || typeof p.then !== 'function') return;
+  const t = Date.now();
+  ESCR_PEND.push(t);
+  const fin = () => { const i = ESCR_PEND.indexOf(t); if(i !== -1) ESCR_PEND.splice(i, 1); updateConnBadge(); };
+  p.then(fin, (e) => { fin(); escrAvisarFalla(col, e); });
+  setTimeout(updateConnBadge, 3500);
+}
+function escrAvisarFalla(col, e){
+  const msg = (e && e.code === 'permission-denied') ? 'la base no dio permiso (¿este equipo está habilitado?)' : ((e && e.message) || 'error desconocido');
+  try { appRegistrarError('guardado ' + col + ': ' + msg); } catch(x) {}
+  if(Date.now() - escrFallaUlt < 8000) return;
+  escrFallaUlt = Date.now();
+  movToast('⚠ No se pudo guardar en la base (' + col + '): ' + msg + '. Eso NO quedó cargado: volvé a cargarlo.');
+}
+setInterval(() => { if(ESCR_PEND.length) updateConnBadge(); }, 5000);
 function updateConnBadge(){
   const badge = document.getElementById('connBadge');
   if(!badge) return;
+  // solo los que llevan mas de 3 s esperando (lo normal es que la base confirme en menos de un segundo)
+  const esperando = ESCR_PEND.filter(t => Date.now() - t > 3000).length;
+  const sinSubir = esperando ? ' · ⏳ ' + esperando + (esperando === 1 ? ' guardado sin subir' : ' guardados sin subir') + ' (no cierres la app hasta que se suban)' : '';
   if(navigator.onLine){
-    badge.textContent = '● Conectado';
-    badge.className = 'conn-badge online';
+    badge.textContent = '● Conectado' + sinSubir;
+    badge.className = 'conn-badge online' + (esperando ? ' pend' : '');
   } else {
-    badge.textContent = '● Sin conexion — se guarda en el celular y sincroniza solo al volver la señal';
+    badge.textContent = '● Sin conexion — se guarda en el celular y sincroniza solo al volver la señal' + sinSubir;
     badge.className = 'conn-badge offline';
   }
 }
@@ -2522,6 +2547,7 @@ function syncInstalarEscrituras(){
     if(opts && (opts.merge || opts.mergeFields)) d._borrado = firebase.firestore.FieldValue.delete();
     else delete d._borrado;
     const p = set0.call(this, d, opts);
+    escrVigilar(p, this.parent.id);
     syncTrasEscribir(this);
     return p;
   };
@@ -2530,12 +2556,14 @@ function syncInstalarEscrituras(){
     let p;
     if(a && typeof a === 'object' && !(a instanceof firebase.firestore.FieldPath)) p = upd0.call(this, Object.assign({}, a, { _mod: TS(), _borrado: firebase.firestore.FieldValue.delete() }));
     else p = upd0.apply(this, Array.prototype.slice.call(arguments).concat(['_mod', TS(), '_borrado', firebase.firestore.FieldValue.delete()]));
+    escrVigilar(p, this.parent.id);
     syncTrasEscribir(this);
     return p;
   };
   DP.delete = function(){
     if(!esSync(this)) return del0.apply(this, arguments);
     const p = set0.call(this, { _borrado: true, _mod: TS() });
+    escrVigilar(p, this.parent.id);
     syncTrasEscribir(this);
     return p;
   };
@@ -6676,7 +6704,10 @@ function parteCampoFilas(forzarTodos){
   // se pierde: va como fila propia, leida directo del pozo (no de un parte ya enviado).
   const velaSueltaBase = POZOS
     .filter(p => !pozosConVelaUsada.has(p.pozo) && (parseFloat(p.velaPendienteAgua)||0 || parseFloat(p.velaPendienteGas)||0 || parseFloat(p.velaPendienteOil)||0))
-    .filter(p => forzarTodos || (partePendGuardado(p._updatedAtDate) && p.updatedFields && ['velaPendienteAgua','velaPendienteGas','velaPendienteOil'].some(k => p.updatedFields.includes(k))));
+    // cuenta la hora en que se CARGO la vela (velaPendienteTs). Antes se miraba si el ULTIMO guardado del pozo toco la
+    // vela: si despues se guardaba otra cosa (una nota, la presion), la vela desaparecia del parte.
+    .filter(p => forzarTodos || (p.velaPendienteTs ? partePendGuardado(new Date(p.velaPendienteTs))
+      : (partePendGuardado(p._updatedAtDate) && p.updatedFields && ['velaPendienteAgua','velaPendienteGas','velaPendienteOil'].some(k => p.updatedFields.includes(k)))));
   const filasVelasSueltas = velaSueltaBase
     .map(p => {
       const cantidades = { Agua: parseFloat(p.velaPendienteAgua)||0, Gas: parseFloat(p.velaPendienteGas)||0, Oil: parseFloat(p.velaPendienteOil)||0 };
@@ -6695,7 +6726,7 @@ function parteCampoFilas(forzarTodos){
   // velas de pozos con optimizador en automatico: salen en el momento (si no fueron ya en la fila de una maniobra)
   const velaAutoBase = POZOS
     .filter(p => p.velaSueltaTxt && p.velaSueltaTs && !pozosConVelaUsada.has(p.pozo))
-    .filter(p => forzarTodos ? true : (partePendGuardado(p._updatedAtDate) && p.updatedFields && p.updatedFields.includes('velaSueltaTs')));
+    .filter(p => forzarTodos ? true : partePendGuardado(new Date(p.velaSueltaTs)));   // hora de carga de la vela (igual que arriba)
   const filasVelasAuto = velaAutoBase.map(p => ({
     hora: p.velaSueltaHora || '',
     instalacion: bateriaToInstalacion(p.bateria),
@@ -8567,7 +8598,22 @@ function cicAnotar(){
       if(!uf.includes(campo) || !r[campo]) return;
       const id = r.pozo + '_' + ts + '_' + tipo;
       if(CICLO_EV.some(e => e.id === id)) return;
+      // ya anotada por el respaldo del registro de maniobras (misma maniobra, otra id)
+      if(CICLO_EV.some(e => e.pozo === r.pozo && e.tipo === tipo && e.hora === r[campo] && Math.abs((e.ts || 0) - ts) < 18 * 3600e3)) return;
       const ev = { pozo: r.pozo, tipo, hora: r[campo], ts, por: r.operador || 'Sin nombre', fecha: pedIso(new Date(ts - TURNO_DIA_INI * 3600e3)) };
+      CICLO_EV.push(Object.assign({ id, _local: true }, ev));
+      nuevos++;
+      db.collection('ciclaje_eventos').doc(id).set(ev).catch(() => {});
+    });
+    // Respaldo por el REGISTRO DE MANIOBRAS: lo de arriba depende de que el ultimo guardado de la ficha diga
+    // que cambio la hora (updatedFields). Si despues se guardo otra cosa del pozo, o la hora era la misma de
+    // siempre, la maniobra no se anotaba y el plan la seguia mostrando sin hacer (mismo problema que los pedidos).
+    (MANIOBRAS || []).filter(e => e.pozo === r.pozo && e.ts && !e._virtual && e.ts >= ini - 6 * 3600e3).forEach(e => {
+      const fecha = pedIso(new Date(e.ts - TURNO_DIA_INI * 3600e3));
+      const hora = e.hora || hhmmDeTs(e.ts);
+      if(CICLO_EV.some(x => x.pozo === r.pozo && x.tipo === e.tipo && x.hora === hora && Math.abs((x.ts || 0) - e.ts) < 18 * 3600e3)) return;
+      const id = r.pozo + '_m' + Math.round(e.ts / 60e3) + '_' + e.tipo;
+      const ev = { pozo: r.pozo, tipo: e.tipo, hora, ts: e.ts, por: e.por || 'Sin nombre', fecha };
       CICLO_EV.push(Object.assign({ id, _local: true }, ev));
       nuevos++;
       db.collection('ciclaje_eventos').doc(id).set(ev).catch(() => {});
@@ -14862,11 +14908,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612050350;
+var APP_VERSION = 202612050355;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612050355, txt: 'Más seguridad al cargar: si la base rechaza un guardado, la app avisa; arriba se ve si hay guardados "sin subir" esperando señal; el ciclaje y las velas del parte ya no se pierden si después se guarda otra cosa del pozo.' },
   { v: 202612050350, txt: 'Ficha del pozo: con el pozo cerrado, el casillero de Apertura viene vacío (la hora anterior queda abajo de referencia). Así una reapertura a la misma hora de siempre ya no se pierde.' },
   { v: 202612050330, txt: 'Pedidos: "Abrir" o "Cerrar" un pozo se tacha solo aunque la hora cargada sea la misma de la vez anterior (ej: el pozo abre siempre 00:00).' },
   { v: 202612050310, txt: 'Ficha del pozo: corregir un dato que ya habías guardado (por ejemplo la hora de apertura) ahora queda al toque, aunque haya poca señal.' },
