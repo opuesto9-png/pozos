@@ -385,6 +385,12 @@
   .aviso-sinman{ display:block; background: color-mix(in srgb, var(--ct-rojo, #C62828) 10%, var(--panel)); border:1.5px solid var(--ct-rojo, #C62828); border-radius:10px; padding:10px 12px; margin:8px 0; font-size:.9rem; line-height:1.45; color:var(--text); }
   .aviso-sinman b{ color:var(--ct-rojo, #C62828); }
   .aviso-sinman small{ display:block; margin-top:4px; color:var(--muted); }
+  /* cartelito de "version nueva: se actualiza sola cuando termines" (appCartelActualizar) */
+  #uaChico{ position:fixed; left:50%; transform:translateX(-50%); bottom:16px; z-index:9000; display:flex; gap:10px; align-items:center;
+    background:var(--panel); color:var(--text); border:1.5px solid var(--ct-verde, #0F8A55); border-radius:12px; padding:8px 10px 8px 14px;
+    box-shadow:0 6px 20px rgba(0,0,0,.18); font-size:.88rem; max-width:calc(100vw - 24px); }
+  #uaChico button{ background:var(--ct-verde, #0F8A55); color:#fff; border:0; border-radius:8px; padding:8px 12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  @media (max-width: 760px){ #uaChico{ bottom:78px; } }
   .ct-salud{ display:flex; flex-direction:column; gap:6px; }
   .ct-sal-it{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:start; font-size:.86rem; line-height:1.4; color:var(--text);
     border-left:3px solid var(--ct-ambar, #A86A12); padding:4px 0 4px 8px; }
@@ -2656,6 +2662,8 @@ function escrVigilar(p, col){
   if(!p || typeof p.then !== 'function') return;
   const t = Date.now();
   ESCR_PEND.push(t);
+  // se guardo algo: lo escrito a mano ya no esta "sin guardar" (ver appHaySinGuardar, actualizacion sola)
+  try { document.querySelectorAll('[data-ua-tocado]').forEach(el => { delete el.dataset.uaTocado; }); } catch(e) {}
   const fin = () => { const i = ESCR_PEND.indexOf(t); if(i !== -1) ESCR_PEND.splice(i, 1); updateConnBadge(); };
   p.then(fin, (e) => { fin(); escrAvisarFalla(col, e); });
   setTimeout(updateConnBadge, 3500);
@@ -15395,6 +15403,8 @@ setInterval(() => { if(ahoraVisible() && !document.hidden) ahoraPintar(); }, 60e
 // Usa SOLO lo que ya esta en memoria (POZOS, MANIOBRAS, ciclaje, guardados pendientes). La compu principal
 // ademas lee 'presencia' una vez por hora (unos pocos documentos) para ver equipos con la app vieja o con errores.
 // "Ya lo vi" esconde un aviso en esta compu (vuelve a salir si el problema cambia).
+// (202612060513: Maxi pidio sacar el cuadro del Inicio, "queda mal, mucha informacion". Las funciones quedan
+// pero no se llaman: para volver a mostrarlo, agregar ${saludHtml(esc)} en ctRender, debajo de ${alerta}.)
 var SALUD_VISTOS = (function(){ try { return JSON.parse(localStorage.getItem('salud_vistos') || '{}') || {}; } catch(e){ return {}; } })();
 function saludVisto(k){
   SALUD_VISTOS[k] = Date.now();
@@ -15553,11 +15563,13 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612060442;
+var APP_VERSION = 202612060516;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612060516, txt: 'La app se actualiza sola: cuando sale una versión nueva se recarga apenas no estés cargando nada. Si estás escribiendo algo, espera a que termines (abajo aparece "se actualiza sola cuando termines" y el botón Actualizar ya).' },
+  { v: 202612060513, txt: 'Se sacó el cuadro "Revisión automática" del Inicio. El aviso en rojo de la ficha cuando una hora no queda registrada sigue igual.' },
   { v: 202612060442, txt: 'Pedidos: si un equipo con la app vieja vuelve a tachar solo un pedido que pasaste a pendiente, esta versión lo sigue mostrando pendiente para que lo puedas modificar. Actualicen la app en todos los equipos.' },
   { v: 202612060435, txt: 'La app se revisa sola: si guardás una hora de apertura o cierre que no queda registrada, la ficha te avisa en rojo y te dice qué hacer. En la compu, el Inicio tiene "Revisión automática" con lo que no cierra (pozos con una maniobra faltante, ciclaje contradictorio, guardados sin subir, equipos con la app vieja).' },
   { v: 202612060425, txt: 'Por hacer: "Volver a pendiente" ya no se tacha solo otra vez. Queda pendiente para poder modificarlo y se tacha solo con lo que se cargue después.' },
@@ -15628,16 +15640,98 @@ function habVersionTxt(d){
 var appVersionNueva = 0;
 function appBuscarActualizacion(){
   if(!navigator.onLine || document.getElementById('actualizarApp')) return;
+  if(appVersionNueva){ appAutoActualizar(); return; } // ya se sabe que hay una nueva: reintentar la recarga
   const url = location.pathname || './';
   fetch(url, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(txt => {
     const m = txt && txt.match(/var APP_VERSION = (\d+);/);
     if(m && parseInt(m[1], 10) > APP_VERSION){ appVersionNueva = parseInt(m[1], 10); appMostrarActualizar(); }
   }).catch(() => {});
 }
-function appMostrarActualizar(){
+// ---- ACTUALIZACION SOLA (dic-2026, a pedido de Maxi) ----
+// Antes la app avisaba "Hay una version nueva" y esperaba que alguien tocara Actualizar: un celu que nunca lo
+// tocaba seguia con la version vieja y su logica vieja (que corre en todos los equipos) deshacia arreglos ya
+// subidos (caso Ce-1140). Ahora, apenas detecta una version nueva, se recarga SOLA cuando no hay nada a medio
+// cargar. Si hay algo escrito sin guardar, espera (cartelito abajo con "Actualizar ya") y reintenta cada 20 s.
+var appUltToque = Date.now();
+['pointerdown', 'keydown', 'touchstart', 'input'].forEach(ev => document.addEventListener(ev, () => { appUltToque = Date.now(); }, true));
+['input', 'change'].forEach(ev => document.addEventListener(ev, (e) => {
+  const t = e.target;
+  if(e.isTrusted && t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.id !== 'searchBox' && t.type !== 'search') t.dataset.uaTocado = '1';
+}, true));
+function appHaySinGuardar(){
+  try {
+    if(Date.now() - appUltToque < 30e3) return true; // la estan usando ahora mismo
+    const ov = document.getElementById('overlay');
+    if(ov && ov.classList.contains('show')) return true; // ficha o formulario abierto
+    if(typeof cardSucio !== 'undefined' && cardSucio) return true;
+    if(typeof ESCR_PEND !== 'undefined' && ESCR_PEND.length) return true; // guardados todavia subiendo
+    const ae = document.activeElement;
+    if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.id !== 'searchBox') return true;
+    // algun casillero que el operador escribio a mano y que sigue en pantalla (formularios de Baterias, Pias,
+    // AIB, etc.): al guardar, esas pantallas se redibujan y el casillero marcado desaparece
+    // (si nadie toca la app hace mas de 30 min, se da por abandonado: ej. la compu del Scada quedo en Tendencia)
+    if(Date.now() - appUltToque < 30 * 60e3){
+      for(const el of document.querySelectorAll('[data-ua-tocado]')){
+        if(el.isConnected && el.offsetParent && !el.closest('header')) return true;
+      }
+    }
+  } catch(e){ return true; }
+  return false;
+}
+function appRecargarNueva(){
+  // anti-bucle: si ya recargamos por ESTA version hace poco y seguimos viejos (señal mala: el celu abrio la
+  // copia guardada), no se recarga de nuevo solo; queda el cartelito para tocar a mano
+  try {
+    const k = 'ua_recarga_' + appVersionNueva;
+    const t = parseInt(sessionStorage.getItem(k) || '0', 10);
+    if(t && Date.now() - t < 10 * 60e3){ appCartelActualizar(true); return; }
+    sessionStorage.setItem(k, String(Date.now()));
+  } catch(e) {}
+  const recargar = () => location.reload();
+  try {
+    if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
+      navigator.serviceWorker.getRegistration().then(reg => reg ? reg.update().catch(() => {}) : null).then(recargar, recargar);
+      setTimeout(recargar, 2500);
+      return;
+    }
+  } catch(e) {}
+  recargar();
+}
+var appAutoTimer = null;
+function appAutoActualizar(){
+  clearTimeout(appAutoTimer);
+  if(!appVersionNueva) return;
+  if(appHaySinGuardar()){ appCartelActualizar(false); appAutoTimer = setTimeout(appAutoActualizar, 20e3); return; }
+  const c = document.getElementById('uaChico');
+  if(c) c.querySelector('span').textContent = 'Actualizando la app…';
+  appTraza && appTraza('actualizacion sola a ' + appVersionNueva);
+  appRecargarNueva();
+}
+// cartelito abajo (no tapa nada): avisa que se va a actualizar sola al terminar, o deja actualizar ya
+function appCartelActualizar(manual){
+  let c = document.getElementById('uaChico');
+  if(!c){
+    c = document.createElement('div');
+    c.id = 'uaChico';
+    c.innerHTML = '<span></span><button type="button">Actualizar ya</button>';
+    document.body.appendChild(c);
+    c.querySelector('button').addEventListener('click', () => {
+      if(appHaySinGuardarFuerte() && !confirm('Hay algo escrito sin guardar. Si actualizás ahora se pierde. ¿Actualizar igual?')) return;
+      c.querySelector('span').textContent = 'Actualizando la app…';
+      try { sessionStorage.removeItem('ua_recarga_' + appVersionNueva); } catch(e) {}
+      appRecargarNueva();
+    });
+  }
+  c.querySelector('span').textContent = manual ? 'Hay una versión nueva y no se pudo bajar (¿señal?).' : 'Hay una versión nueva: se actualiza sola cuando termines.';
+}
+// para el boton "Actualizar ya": lo mismo pero sin contar el ultimo toque (que es justamente este)
+function appHaySinGuardarFuerte(){ const t = appUltToque; appUltToque = 0; const r = appHaySinGuardar(); appUltToque = t; return r; }
+function appMostrarActualizar(){ appAutoActualizar(); }
+// (cartel grande anterior, ya no se usa: se deja por si hay que volver a pedir el toque a mano)
+function appMostrarActualizarManual(){
   if(!appVersionNueva || document.getElementById('actualizarApp')) return;
   // no interrumpir una carga a medio hacer: se muestra apenas se cierre la ficha/formulario
-  if(document.getElementById('overlay').classList.contains('show')){ setTimeout(appMostrarActualizar, 3000); return; }
+  if(document.getElementById('overlay').classList.contains('show')){ setTimeout(appMostrarActualizarManual, 3000); return; }
   const el = document.createElement('div');
   el.id = 'actualizarApp';
   el.setAttribute('role', 'dialog');
@@ -15784,7 +15878,6 @@ exigirNombre();
           <button type="button" data-ct="tabPed"><div class="ct-l">POR HACER</div><div class="ct-v" style="color:${AMBAR}">${dos(ped)}</div></button>
         </div>
         ${alerta}
-        ${typeof saludHtml === 'function' ? saludHtml(esc) : ''}
         <div class="ct-box ct-tabla">
           <div class="ct-th"><span>POZO</span><span>ÚLTIMO MOV.</span><span>PRES.</span><span>TEND.</span></div>
           ${filas || '<div class="ct-vacio">Todavía no hay maniobras cargadas.</div>'}
