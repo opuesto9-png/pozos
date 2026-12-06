@@ -11159,7 +11159,16 @@ function iniciarPedidosSync(){
     PEDIDOS = [];
     snap.forEach(doc => {
       const d = doc.data();
-      PEDIDOS.push(Object.assign({ id: doc.id }, d, { _updatedAtDate: d.creadoTs ? new Date(d.creadoTs) : null }));
+      const p = Object.assign({ id: doc.id }, d, { _updatedAtDate: d.creadoTs ? new Date(d.creadoTs) : null });
+      // Vuelto a pendiente a mano (reabiertoTs) pero un equipo con la app VIEJA lo volvio a tachar solo con lo
+      // cargado ANTES (hechoTs/paso1Ts anteriores a reabrirlo): caso Ce-1140, el "bucle" seguia aunque la app
+      // nueva ya estaba subida. Aca se muestra como pendiente (solo en memoria: no se escribe, para no pelear con
+      // el equipo viejo). Un hecho a mano (auto=false) o uno real posterior se respeta.
+      if(p.reabiertoTs){
+        if(p.estado === 'hecho' && p.auto && (p.hechoTs || 0) <= p.reabiertoTs) Object.assign(p, { estado: 'pendiente', auto: false, hechoPor: '', hechoTs: 0, evidencia: '', _tachadoViejo: true });
+        if(p.estado === 'pendiente' && p.paso1Ts && p.paso1Ts <= p.reabiertoTs) Object.assign(p, { paso1Ts: 0, paso1Por: '', paso1Ev: '', paso1Hora: '', finEsperado: '' });
+      }
+      PEDIDOS.push(p);
     });
     pedActualizarInicio();
     pedProgramarAuto();
@@ -15544,11 +15553,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612060435;
+var APP_VERSION = 202612060442;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612060442, txt: 'Pedidos: si un equipo con la app vieja vuelve a tachar solo un pedido que pasaste a pendiente, esta versión lo sigue mostrando pendiente para que lo puedas modificar. Actualicen la app en todos los equipos.' },
   { v: 202612060435, txt: 'La app se revisa sola: si guardás una hora de apertura o cierre que no queda registrada, la ficha te avisa en rojo y te dice qué hacer. En la compu, el Inicio tiene "Revisión automática" con lo que no cierra (pozos con una maniobra faltante, ciclaje contradictorio, guardados sin subir, equipos con la app vieja).' },
   { v: 202612060425, txt: 'Por hacer: "Volver a pendiente" ya no se tacha solo otra vez. Queda pendiente para poder modificarlo y se tacha solo con lo que se cargue después.' },
   { v: 202612060415, txt: 'Ficha: si el pozo figura abierto desde otro día (faltó cargar el cierre), la apertura viene vacía. Poné la hora de la apertura nueva (aunque sea la misma) y, si sabés, el cierre: ahora sí se registra y el ciclaje se tacha.' },
