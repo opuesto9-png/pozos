@@ -5585,7 +5585,20 @@ function renderCardEdit(rec, bat){
   // y, si la reapertura de hoy era a la misma hora (pozos que abren siempre 00:00, ciclaje), al tocar Guardar la
   // app veia "no cambio nada": el pozo seguia cerrado y el pedido no se tachaba. Igual con el cierre en un pozo
   // ABIERTO que traiga un cierre viejo. Casillero vacio al guardar = se deja como estaba.
-  const aperturaRef = (rec.estado === 'Cerrado' && horaCierreVal && horaAperturaVal) ? horaAperturaVal : '';
+  // Pozo ABIERTO con una apertura VIEJA (de otro dia operativo) o con el ciclaje de hoy pidiendo abrirlo: tampoco
+  // se precarga. Caso Ce-1568 (dic-2026): figuraba abierto 22:30 desde el dia anterior (faltaba cargar el cierre),
+  // el ciclaje pedia "abrir 22:30", el operador ponia 22:30 (igual a lo que ya estaba escrito) y la app no
+  // registraba nada: el ciclaje quedaba "atrasado" en Por hacer sin ningun aviso.
+  let aperturaVieja = '';
+  try {
+    if(rec.estado === 'Abierto' && horaAperturaVal){
+      const ultA = (MANIOBRAS || []).filter(e => e.pozo === rec.pozo && e.tipo === 'abrir' && e.ts && !e._virtual).sort((a, b) => b.ts - a.ts)[0];
+      const tsA = ultA ? ultA.ts : (maniobraTsValido(rec.tsApertura, horaAperturaVal) ? rec.tsApertura : 0);
+      const pideAbrir = typeof cicEstadoPlan === 'function' && cicEstadoPlan(cicHoy(), rec.pozo).some(i => !i.hecho && !i.extra && i.tipo === 'abrir');
+      if((tsA && tsA < inicioDiaOperativo(new Date()).getTime()) || pideAbrir) aperturaVieja = tsA ? tendFechaHora(tsA) : horaAperturaVal;
+    }
+  } catch(e){ aperturaVieja = ''; }
+  const aperturaRef = ((rec.estado === 'Cerrado' && horaCierreVal && horaAperturaVal) || aperturaVieja) ? horaAperturaVal : '';
   const cierreRef = (rec.estado === 'Abierto' && horaAperturaVal && horaCierreVal) ? horaCierreVal : '';
 
   // ultimas velas lanzadas a este pozo (solo para mostrar como referencia, no se editan aca)
@@ -5612,7 +5625,7 @@ function renderCardEdit(rec, bat){
             <input type="time" class="edit-input time-input" id="horaApertura" value="${aperturaRef ? '' : horaAperturaVal}">
             <button type="button" class="field-clear-btn" id="clearHoraApertura" title="Borrar apertura">&times;</button>
           </div>
-          ${aperturaRef ? `<div class="edit-hint">Abrió la vez anterior a las ${aperturaRef}. Poné la hora de esta apertura (aunque sea la misma).</div>` : ''}
+          ${aperturaVieja ? `<div class="edit-hint">Figura abierto desde el ${aperturaVieja} (falta el cierre). Poné la hora de esta apertura, aunque sea la misma.</div>` : (aperturaRef ? `<div class="edit-hint">Abrió la vez anterior a las ${aperturaRef}. Poné la hora de esta apertura (aunque sea la misma).</div>` : '')}
           <div class="time-label" style="margin-top:8px;">Presion apertura (${pressureUnit === 'psi' ? 'psi' : 'kg/cm2'})</div>
           <div class="input-with-clear">
             <input type="text" inputmode="decimal" class="edit-input" data-key="presion" value="" placeholder="${presionPrefill ? 'anterior: ' + presionPrefill.replace(/"/g,'&quot;') : ''}">
@@ -5830,7 +5843,8 @@ function renderCardEdit(rec, bat){
 
     // tambien cuenta si se escribio la MISMA hora que ya figuraba pero el pozo estaba en el otro estado
     // (ej: cerrado, la apertura vieja decia 20:15 y hoy se abrio de nuevo a las 20:15)
-    let aperturaCambio = hA !== horaAperturaOriginal || (!!hA && rec.estado === 'Cerrado' && card.dataset.tocoApertura === '1');
+    // (o el pozo figuraba abierto con una apertura vieja: ver aperturaVieja, caso Ce-1568)
+    let aperturaCambio = hA !== horaAperturaOriginal || (!!hA && (rec.estado === 'Cerrado' || !!aperturaVieja) && card.dataset.tocoApertura === '1');
     let cierreCambio = hC !== horaCierreOriginal || (!!hC && rec.estado === 'Abierto' && card.dataset.tocoCierre === '1');
     // REAPERTURA borrando el cierre: el pozo estaba Cerrado y se guarda con apertura y SIN cierre. Aunque la
     // hora de apertura sea la misma que figuraba (ej: ayer tambien abrio 20:05), es una apertura NUEVA de hoy.
@@ -5881,6 +5895,9 @@ function renderCardEdit(rec, bat){
       const siCierraPrimero = calcDuracionDecimal(hcEfectivo, hA); // cierre -> apertura (termina abierto)
       const siAbrePrimero = calcDuracionDecimal(hA, hcEfectivo); // apertura -> cierre (termina cerrado)
       terminaAbierto = siCierraPrimero <= siAbrePrimero;
+      // figuraba ABIERTO desde otro dia (faltaba el cierre): el orden es seguro, primero el cierre que faltaba y
+      // despues la apertura nueva. Termina abierto aunque el tramo entre las dos horas sea el mas largo.
+      if(aperturaVieja && rec.estado === 'Abierto') terminaAbierto = true;
     }
 
     // el estado solo se reevalua si REALMENTE tocaste apertura o cierre. Si solo editaste otro campo
@@ -13068,6 +13085,16 @@ function iniciarManiobrasSync(){
     const locales = MANIOBRAS.filter(e => e._local && !l.some(x => x.id === e.id) && Date.now() - (e.clientTs || 0) < 60e3);
     MANIOBRAS = maniobrasConVirtuales(l.concat(locales));
     updatePendCount();
+    // el ciclaje de "Por hacer" se tacha con el registro de maniobras: si la maniobra llega de otro equipo
+    // despues que la ficha, la lista abierta en la compu no se enteraba hasta que pasara otra cosa
+    clearTimeout(window.__manPedT);
+    window.__manPedT = setTimeout(() => { try {
+      const pm = document.getElementById('pedMain'), ae = document.activeElement;
+      // no se redibuja si alguien esta escribiendo en esa pantalla (se perderia lo tipeado)
+      const escribiendo = ae && pm.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+      if(pm.style.display !== 'none' && !escribiendo) renderPedidos();
+      if(typeof cicActualizarInicio === 'function') cicActualizarInicio();
+    } catch(e){} }, 1200);
   }, (e) => console.error('pozos_maniobras', e));
 }
 
@@ -15346,11 +15373,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612052120;
+var APP_VERSION = 202612060415;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612060415, txt: 'Ficha: si el pozo figura abierto desde otro día (faltó cargar el cierre), la apertura viene vacía. Poné la hora de la apertura nueva (aunque sea la misma) y, si sabés, el cierre: ahora sí se registra y el ciclaje se tacha.' },
   { v: 202612052120, txt: 'Nuevos colores "Claro para el sol": fondo claro y mucho contraste para leer la app al aire libre. Verde = abierto, rojo = cerrado, amarillo = alarma, igual que antes.' },
   { v: 202612052030, txt: 'Compu principal: botón "Copia de seguridad" que baja un archivo con todos los datos. Lo que se borra queda guardado en la base (se puede recuperar). Corregir una maniobra ya no borra otra distinta.' },
   { v: 202612050355, txt: 'Más seguridad al cargar: si la base rechaza un guardado, la app avisa; arriba se ve si hay guardados "sin subir" esperando señal; el ciclaje y las velas del parte ya no se pierden si después se guarda otra cosa del pozo.' },
