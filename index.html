@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Centenario Interactivo</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0D0F11">
+<meta name="theme-color" content="#EEF0F2">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2018,6 +2018,406 @@ body.modo-inicio .ct-reloj{ display:block; position:absolute; right:18px; top:20
   ::-webkit-scrollbar-track{ background:#0D0F11; }
 }
 </style>
+<style id="skinClaro">
+/* ===== PALETA "CLARO PARA EL SOL" (dic-2026, a pedido de Maxi: se lee al sol en la locacion) =====
+   Va DESPUES de skinControl. 1) variables de la paleta; 2) colores fijos del estilo oscuro convertidos solos
+   (texto claro -> su version oscura, fondo oscuro -> su version clara, mismo tono); 3) ajustes a mano.
+   Para volver al estilo oscuro alcanza con borrar este bloque <style id="skinClaro">. */
+:root{
+  --bg:#EEF0F2;
+  --panel:#FFFFFF;
+  --line:#D5DAE0;
+  --text:#2A3440;
+  --muted:#5F6B79;
+  --amber:#0F8A55;
+  --amber-dim:#E3F4EC;
+  --opt:#0F8A55;
+  --opt-bg:#E3F4EC;
+  --blue:#1F6FB2;
+  --ct-blanco:#0F1720;
+  --ct-verde:#0F8A55;
+  --ct-rojo:#C62828;
+  --ct-ambar:#A86A12;
+  --ct-naranja:#C25E12;
+}
+html{ background:#EEF0F2; }
+body{ background:#EEF0F2 !important; color:var(--text); }
+
+/* ---- convertidos automaticamente ---- */
+.conn-badge.online{background:#f2f6f1;color:#346c2d}
+.conn-badge.offline{background:#f6f2f1;color:#782a21}
+.conn-badge.online.pend{background:#f7f5f0;color:#956c04}
+.hab-banner{background:#f7f4f0;color:#825c17}
+.hab-banner b{color:#956004}
+.hab-banner button{background:#f8f5ef;color:#383838}
+.hab-msg{color:#951804}
+.hab-prim{border-top:1px solid #dfd5c4}
+.hab-prim button{border-color:#c1d8e1 !important}
+.hab-yo.ok{border-color:#c8dacf}
+.hab-nuevo{border:1px solid #c8dacf}
+.hab-codigo{color:#346c2d}
+.hab-wa{background:#f1f6f3 !important}
+.hab-item em{color:#856814}
+.hab-ver.ok{color:#2b6e5b}
+.hab-ver.vieja{color:#864813}
+.hab-linea.on{background:#f0f7f6;color:#2b6e5b}
+.hab-mini.rojo{border-color:#dcc8c6;color:#782a21}
+.hab-item em.hab-pausa{color:#951804}
+.mov-toast{background:#f2f3f5;color:#383838}
+#salirSinGuardar .ssg-seguir{border:1px solid #c1d8e1}
+#salirSinGuardar .ssg-salir{color:#802519}
+.card-head .bat-pill{color:#383838}
+.vela-pend b{color:#886111}
+.vela-quitar{color:#802519}
+.uspa-title{color:#383838}
+.red2 .redge{stroke:#c7d3db}
+.red2 .r2-col{stroke:#c7d3db}
+.red2 .r2-col-dot{stroke:#c7d3db}
+.tag.edit-tag{color:#204d79}
+.export-btn{color:#204d79}
+.edited-note{color:#204d79}
+.ag-ab{color:#802519}
+.tk-estado{color:#2b6e5b}
+.gr-falta .tk-estado{color:#886111}
+.eq-badge.op{background:#f2f6f1;color:#346c2d}
+.eq-badge.falla{background:#f6f2f1;color:#782a21}
+.ptc-dif{color:#894910 !important}
+.ptc-borrar{border:1px solid #dcc8c6;color:#782a21}
+.field-clear-btn:hover{color:#782a21}
+.clear-btn{border:1px solid #d9cbca;color:#732d26}
+.clear-btn:hover{background:#f6f2f2}
+.clear-btn.armed{background:#f6f1f1;color:#383838}
+.tag.estado-tag.abierto{color:#2f6a2f}
+.tag.estado-tag.cerrado{color:#782821}
+.estado-btn.abierto.active{background:#f2f6f1;color:#346c2d}
+.estado-btn.cerrado.active{background:#f6f2f1;color:#782a21}
+.estado-badge.abierto{background:#f2f6f1;color:#346c2d}
+.estado-badge.cerrado{background:#f6f2f1;color:#782a21}
+.horario-field.abierto{background:#f2f5f2}
+.horario-field.abierto .v{color:#346c2d}
+.horario-field.cerrado{background:#f5f2f2}
+.horario-field.cerrado .v{color:#782a21}
+.cr-estado.abierto{background:#f2f6f1;color:#346c2d}
+.cr-estado.cerrado{background:#f6f2f1;color:#782a21}
+.cr-remove:hover{color:#782a21}
+.field.maniobra-destacada > .k{color:#856814}
+.aviso-btn{color:#894910}
+.aviso-form-title{color:#894910}
+.aviso-chip.crit-media.sel{background:#f8f6ef}
+.aviso-chip.crit-alta.sel{background:#f8f3ef}
+.aviso-chip.crit-urgente.sel{background:#f8f0f0}
+.aviso-error{background:#f6f1f1;color:#7b281e}
+.aviso-enviado{background:#f2f5f2;color:#346c2d}
+.aviso-en-ficha > .k{color:#894910}
+.tag.mtto-tag{color:#894910}
+.tag.mtto-tag.urgente{color:#951004}
+.tag.naser-tag{color:#381a7f}
+.tag.naser-tag.en{color:#2b6e5b}
+.aviso-mini-btn{color:#894910}
+.aviso-pozo{color:#1a6b7f}
+.aviso-resolver{background:#f2f5f2;color:#346c2d}
+.bombeo-titulo{color:#1a6b7f}
+.bombeo-vol{color:#346c2d}
+.bombeo-cero{color:#782a21}
+.mov-filtros .aviso-chip.sel{border-color:#c1d8e1}
+.pv-live{color:#2b6e5b}
+.pv-live.off{color:#792a20}
+.pv-live.pasado{color:#886111}
+.pv-pend-t{color:#886111}
+.pv-chip.atr{color:#802519}
+.pv-tabla td.est{color:#886111}
+.td-chip{color:#394f60}
+.td-chip.sel{background:#f0f7f6}
+.td-top em{color:#3c4e5d}
+.td-uni{color:#3c4e5d}
+.td-delta{color:#394f60}
+.td-rango{color:#3c4e5d}
+.td-bache{color:#3c4e5d}
+.td-ult{color:#3c4e5d}
+.td-ult.viejo{color:#864813}
+.td-lista i{color:#3c4e5d}
+.ped-cnt.ok{background:#f0f7f6;color:#2b6e5b}
+.ped-ic.hecho{background:#f0f7f6;color:#2b6e5b}
+.ped-ic.no{background:#f6f2f1;color:#862713}
+.ped-tag.urg{background:#f6f2f1;color:#862713}
+.ped-tag.auto{background:#f0f2f7;color:#042c95}
+.ped-tag.curso{background:#f0f7f6;color:#2b6e5b}
+.ped-dia i.ok{background:#f0f7f6;color:#2b6e5b}
+.ped-hoy-btn{color:#856114}
+.ped-posible{background:#f0f2f7;color:#042995}
+.ped-posible b{color:#042c95}
+.ped-ev{color:#2b6e5b}
+.ped-ev.no{color:#862713}
+.ped-acc .si{color:#2b6e5b}
+.ped-acc .ir{color:#226077}
+.cic-it.hecho{border-color:#c7dcd6}
+.cic-it em{color:#856114}
+.cic-it.hecho .cic-ic{background:#f0f7f6;border-color:#c5ddd9;color:#2b6e5b}
+.cic-it.hecho .cic-tx b{color:#2b6e5b}
+.cic-sacados summary{color:var(--muted, #3c4e5d)}
+.cic-edit{color:#226077}
+.cic-it em.no{color:#862713}
+.cic-cruce{color:#2a526f}
+#actualizarApp .ua-ic{background:#f0f7f6;color:#2b6e5b}
+#actualizarApp p{color:#375562}
+#actualizarApp .ua-lista{color:#315a68}
+#nombreObligatorio p{color:#375562}
+#nombreObligatorio .no-err{color:#862713}
+.comp-pill.marcha{background:#f0f7f6;color:#2b6e5b}
+.comp-pill.parado{background:#f6f2f1;color:#862713}
+.comp-nota{color:#862713}
+.comp-pend{color:#856114}
+.comp-est button.sel.marcha{color:#2b6e5b;background:#f0f7f6}
+.comp-est button.sel.parado{color:#862713;background:#f6f2f1}
+.comp-asig-row .x{border:1px solid #dcc8c6;color:#782a21}
+.nav-marca .kicker{color:#856114}
+.ini-grupo{color:#3c4e5d}
+.ini-tile:hover{border-color:#c8d3db}
+.ini-tile .s{color:#3c4e5d}
+.ini-enviar .ini-badge{background:#f0f4f7;color:#856114}
+.ini-wa{border:1px solid #c8dacf}
+.wa-r.ok{color:#297045;border-color:#c8dacf}
+.wa-r.rev{color:#856114;border-color:#ded6c4}
+.wa-r.no{color:#841515;border-color:#dac8c8}
+.wa-m-chat{border-left-color:#cbd2d8 !important}
+.wa-ok .wa-pill{color:#297045}
+.wa-rev .wa-pill{color:#856114}
+.wa-no .wa-pill{color:#841515}
+.wa-ver{color:#245975}
+.wa-it-nota{color:#685931}
+.wa-corr{color:#856114}
+.wa-sincab{border:1px solid #ded6c4}
+.wa-corr.suave{color:#245975}
+.wa-cf{border:1px solid #ded6c4}
+.cf-prev{color:#297045}
+.cf-mano summary{color:#245975}
+.cf-err{color:#841515}
+.ac-dif.sube{color:#297045}
+.ac-dif.baja{color:#841515}
+.qc-ult{color:#245975}
+.qc-err{color:#841515}
+.acuse-res{color:#3c4e5d}
+.acuse-res.ok{color:#297041}
+.acuse-res.falta{color:#895e10}
+.acuse-eq{color:#394f60}
+.acuse-eq.visto{color:#297041}
+.acuse-eq.probable{color:#3c4e5d}
+.acuse-eq.sin{color:#821717}
+@media (min-width: 1200px){body.modo-inicio .ini-ahora{background:#f0f4f7}}
+.ah-cab span{color:#3c4e5d}
+.ah-tit{color:#3c4e5d}
+.ah-tit.ped{color:#856114}
+.ah-tit.cic{color:#2b6e5b}
+.ah-tit.atn{color:#821717}
+.ah-vacio{color:#3c4e5d}
+.ah-fila span{color:#3c4e5d}
+.ah-man span:last-child{color:#3c4e5d}
+.ah-man.pronto span:last-child{color:#895e10}
+.ah-man.atr span:last-child{color:#821717}
+.ah-nota.ok{color:#297041}
+.ah-nota.falta{color:#895e10}
+.ah-nums b.amb{color:#856114}
+.ah-nums span{color:#3c4e5d}
+.ah-alerta{background:#f6f2f2;color:#7c1d1d}
+.ah-mov{color:#394f60}
+.ah-mov span{color:#3c4e5d}
+.ped-tag.cic{background:#f0f5f7;color:#2b6e5b;border:1px solid #c8dad8}
+.acq-tit span{color:#3c4e5d}
+.acq-tabla th{color:#3c4e5d}
+.acq-tabla td.on, .acq-c i.on{color:#297041}
+.acq-tabla td.visto, .acq-v.visto{color:#297041}
+.acq-tabla td.recibido, .acq-v.recibido{color:#394f60}
+.acq-tabla td.probable, .acq-v.probable{color:#3c4e5d}
+.acq-tabla td.sin, .acq-v.sin{color:#821717}
+.acq-faltan{color:#895e10}
+.acq-viejo{color:#895e10}
+.acq-n i{color:#3c4e5d}
+.acq-ah .acq-tit{color:#462079}
+@media (min-width: 1300px){body.modo-seccion.sec-tabPed .tabs::before, body.modo-seccion.sec-tabCiclaje .tabs::before, body.modo-seccion.sec-tabAlam .tabs::before{color:#3c4e5d}}
+.alam-chip.on{background:#f0f4f7}
+.ped-tag.alam{background:#f2f1f6;color:#381a7f}
+.alam-pozo-check{background:#f2f2f6}
+.bctrl-nuevo summary{color:var(--accent, #1a6b7f)}
+.qoil-err{color:#951504}
+#claveModal .clave-box{background:var(--panel, #f0f4f7)}
+.clave-err{color:#951504}
+#parteDiasModal .clave-box{background:var(--panel, #f0f4f7)}
+#pvManModal .pvm-box{background:var(--panel, #f0f4f7)}
+.pvm-an, .pvm-ok.an{color:#862713 !important}
+.cc-quitar{color:#862713}
+.cc-ref.ok{color:#2b6e5b}
+.cc-guardar-ciclo{color:#245975}
+.cc-tag{color:#383838}
+#dlgBloqAviso{background:#f7f1f0;color:#952704}
+html{background:#f3f4f4}
+.search input{background:#f2f4f5}
+.ini-tile:hover, .ini-btn:hover, .env-lista button:hover{border-color:#ced1d4;background:#f2f3f5}
+.ini-enviar .ini-badge{background:#eff8f4}
+.tab-btn{color:#586069}
+.tab-btn:hover{border-color:#ced1d4}
+.export-btn{border-color:#c9d1da;color:#044c95}
+.pozo-chip.opt{background:#f1f6f4}
+.card{background:#f2f3f5}
+.field{border-top-color:#ced1d4}
+#actualizarApp .ua-card, #nombreObligatorio .no-card, #salirSinGuardar .ssg-card{background:#f2f3f5}
+#nombreObligatorio input{background:#f2f4f5}
+.ct-kpi button:hover{background:#f2f3f5}
+.ct-alert{border:1px solid #dfd7c3}
+.ct-alert b{color:#956c04}
+.ct-alert.ok{border-color:#c8dad3}
+.ct-th{background:#f2f4f5}
+.ct-tr{border-top:1px solid #ced1d4}
+.ct-tr:hover{background:#f2f3f5}
+.ct-av.ir:hover{border-color:#ced1d4;background:#f2f3f5}
+.ct-av-n div{background:#f2f4f5;border:1px solid #ced1d5}
+.ct-av-it small{color:#586069}
+.unit-btn{color:#586069}
+.aviso-chip{color:#586069}
+.aviso-chip:hover{border-color:#ced1d4}
+.aviso-chip.crit-alta.sel{color:#954304}
+.av-num.alta b{color:#954304}
+.aviso-pozo{border-bottom:1px dashed #ced1d4}
+.aviso-nuevo{color:#045395}
+.crit-pill.alta{color:#954304}
+.aviso-btn, .aviso-mini-btn{color:#954304}
+.aviso-form-title, .aviso-en-ficha > .k{color:#954304}
+.aviso-error{color:#950404}
+.aviso-grupo-btn{color:#954304}
+.bombeo-bomba{background:#f2f4f5;border-color:#ced1d5}
+.pv-antes9 button{color:#045395}
+.pv-antes9.on button{color:#586069}
+.pv-a9tag{color:#045395}
+.acu-g{border:1px solid #ced1d5;background:#f2f4f5}
+.acu-tk small{color:#586069}
+.acu-seg button.on.p{background:#f3f4f4}
+.acu-in{background:#f2f4f5}
+.acu-nota textarea{background:#f2f4f5}
+.acu-mini i{background:#f3f4f4;border:1px solid #ced1d4}
+.ah-tit{color:#586069}
+.ah-ped, .ah-man, .ah-nums div{background:#f2f4f5;border:1px solid #ced1d5}
+@media (max-width: 820px){#ctNav{background:#f3f4f4}}
+@media (pointer:fine){::-webkit-scrollbar-thumb{background:#f3f4f4;border:2px solid #ced1d4}}
+@media (pointer:fine){::-webkit-scrollbar-track{background:#f3f4f4}}
+/* ---- ajustes a mano ---- */
+
+/* encabezado claro y legible */
+header{ background:rgba(238,240,242,.95) !important; border-bottom:1px solid #D5DAE0; }
+.nav-marca h1, .nav-titulo, header h1{ color:#0F1720; }
+.conn-badge.online{ background:#E3F4EC; color:#0B6B42; }
+.conn-badge.online.pend{ background:#FFF3D6; color:#8A5A00; }
+.conn-badge.offline{ background:#FDE7E7; color:#A61E1E; }
+/* botones de guardar y botones llenos: texto blanco sobre el verde */
+.save-btn, .ini-enviar, #actualizarApp button, #nombreObligatorio button, .acu-guardar{ background:#0F8A55 !important; border-color:#0F8A55 !important; color:#FFFFFF !important; }
+.ini-enviar .ini-badge{ background:#FFFFFF; color:#0F8A55; }
+.tk-save, .gr-guardar{ background:#E3F4EC; border-color:#0F8A55; color:#0B6B42; }
+.cancel-btn{ background:#FFFFFF; color:#3A4654; border-color:#C9D0D8; }
+/* solapas: elegida con recuadro verde */
+.tab-btn{ background:#FFFFFF; color:#3A4654; border-color:#CDD4DC; }
+.tab-btn:hover{ color:#0F1720; border-color:#9AA6B2; }
+.tab-btn.active{ background:#E3F4EC; color:#0B6B42; border-color:#0F8A55; }
+.export-btn{ color:#1F5F8B; border-color:#9CC0DA; background:#FFFFFF; }
+.unit-btn{ background:#FFFFFF; color:#5F6B79; }
+.unit-btn.active{ background:#E3F4EC; color:#0B6B42; }
+/* tarjetas e inicio */
+.ini-tile, .ini-btn, .env-lista button, .qc-card, .bat-header, .bombeo-box, .acuse-cic, .uspa-notas-body{ background:#FFFFFF; border-color:#D5DAE0; color:#1F2A36; }
+.ini-tile:hover, .ini-btn:hover{ border-color:#9AA6B2; background:#FAFBFC; }
+.ini-tile .t, .ini-tile b{ color:#0F1720; }
+.ini-tile .s{ color:#5F6B79; }
+.ini-tile svg, .ini-tile.gas svg, .ini-tile.otro svg, .ini-tile.quim svg, .ini-tile.ped svg, .ini-tile.parte svg{ stroke:#4A5664; }
+.ini-grupo{ color:#5F6B79; }
+.ini-nuevo{ background:#A86A12; color:#FFFFFF; }
+.ini-badge{ background:#C62828; color:#FFFFFF; }
+/* lista de pozos */
+.pozo-chip{ background:#FFFFFF; color:#0F1720; border-color:#D5DAE0; }
+.pozo-chip.opt{ background:#E3F4EC; }
+.pozo-chip.abierto{ border-bottom-color:#0F8A55; }
+.pozo-chip.cerrado{ border-bottom-color:#C62828; }
+/* ficha del pozo y ventanas */
+.overlay{ background:rgba(20,28,36,.45); }
+.card{ background:#FFFFFF; color:#1F2A36; border-color:#D5DAE0; }
+.card-head h2{ color:#0F1720; }
+.field{ border-top-color:#E4E8EC; }
+.field .k{ color:#5F6B79; }
+input, select, textarea, .edit-input{ background:#FFFFFF; color:#0F1720; border-color:#C9D0D8; }
+input::placeholder, textarea::placeholder{ color:#8A94A0; }
+.edit-hint{ color:#5F6B79; }
+#actualizarApp .ua-card, #nombreObligatorio .no-card, #salirSinGuardar .ssg-card{ background:#FFFFFF; color:#1F2A36; }
+#actualizarApp p, #actualizarApp .ua-lista{ color:#2A3440; }
+#actualizarApp .ua-ic{ background:#E3F4EC; color:#0F8A55; }
+.mov-toast{ background:#1F2A36; color:#FFFFFF; }
+/* panel de arriba del inicio */
+.ct-box, .np-chip{ background:#FFFFFF; border-color:#D5DAE0; }
+.ct-th{ background:#F5F6F8; }
+.ct-tr{ border-top-color:#E4E8EC; }
+.ct-tr:hover, .ct-kpi button:hover{ background:#F5F6F8; }
+.ct-alert{ border-color:#E8C77A; background:#FFF6DF; }
+.ct-alert b{ color:#8A5A00; } .ct-alert small{ color:#8A6A2A; }
+.ct-alert.ok{ border-color:#9FD7BC; background:#E9F7F0; }
+.ct-alert.ok b{ color:#0B6B42; } .ct-alert.ok small{ color:#3F7F62; }
+.ct-av-n div{ background:#F5F6F8; border-color:#E0E4E9; }
+.ct-av-it small{ color:#5F6B79; }
+.ct-pie{ color:#6A7684; }
+.ct-reloj b{ color:#0F1720; }
+/* barra de abajo del celu */
+#ctNav{ background:#FFFFFF !important; border-top-color:#D5DAE0 !important; }
+#ctNav button{ color:#6A7684; }
+#ctNav button.on{ color:#0F8A55; }
+/* parte en vivo */
+.pv-hoja{ background:#FFFFFF; border-color:#D5DAE0; }
+.pv-tabla th{ color:#5F6B79; }
+.pv-tabla td{ color:#1F2A36; border-color:#E4E8EC; }
+.pv-tabla tr.env td{ color:#7A8592; }
+.pv-antes9{ background:#EAF3FB; border-color:#9CC0DA; color:#1F2A36; }
+.pv-antes9 button{ color:#1F5F8B; border-color:#1F5F8B; }
+.pv-a9tag{ color:#1F5F8B; border-color:#9CC0DA; }
+/* acueducto */
+.acu-tk, .acu-bomba, .acu-lect{ background:#FFFFFF; border-color:#D5DAE0; }
+.acu-g, .acu-in, .acu-nota textarea{ background:#F5F6F8; border-color:#D5DAE0; }
+.acu-in input{ color:#0F1720; }
+.acu-seg button{ color:#6A7684; border-right-color:#D5DAE0; }
+.acu-seg button.on.m{ background:#E3F4EC; color:#0B6B42; box-shadow:inset 0 0 0 1px #0F8A55; }
+.acu-seg button.on.p{ background:#EEF0F2; color:#1F2A36; box-shadow:inset 0 0 0 1px #8A94A0; }
+.acu-seg button.on.f{ background:#FDE7E7; color:#A61E1E; box-shadow:inset 0 0 0 1px #C62828; }
+.acu-mini i{ background:#D5DAE0; border-color:#B9C1CA; }
+/* avisos */
+.aviso-card, .av-num{ background:#FFFFFF; }
+.aviso-chip{ background:#FFFFFF; color:#3A4654; border-color:#CDD4DC; }
+.aviso-chip.sel{ background:#E3F4EC; color:#0B6B42; border-color:#0F8A55; }
+.crit-pill.urgente{ background:#FDE7E7; color:#A61E1E; border-color:#C62828; }
+.crit-pill.alta{ background:#FDEEE2; color:#9A4A0C; border-color:#D2701E; }
+.crit-pill.media{ background:#FFF6DF; color:#8A5A00; border-color:#B7791F; }
+/* Red (dibujo): cuadros claros con texto oscuro; pozos con su verde/rojo */
+.rwell.abierto{ fill:#DDF1E6; stroke:#2E8B57; }
+.rwell.cerrado{ fill:#FBE3E0; stroke:#C0392B; }
+.rwell.sd{ fill:#F1F3F5; stroke:#B9C1CA; }
+.red2 .rwell.abierto{ fill:#3E9B62; stroke:#2A7A4A; }
+.red2 .rwell.cerrado{ fill:#C9483E; stroke:#A0362E; }
+.red2 .rwell.sd{ fill:#E4E8EC; stroke:#8A94A0; }
+.red2 .rnode.selected .rwell{ fill:#D39B1F; stroke:#8A5A00; }
+.red2 .r2-pozo-label{ fill:#2A3440; }
+.red2 .rnode.selected .r2-pozo-label{ fill:#8A5A00; }
+.red2 .r2-col, .red2 .r2-col-dot{ fill:#FFFFFF; stroke:#9AB0C4; }
+.red2 .r2-col-label{ fill:#1F2A36; }
+.red2 .r2-col-cnt, .red2:not(.z-col) .r2-col-cnt{ fill:#3A4654; }
+.red2 .r2-bat{ fill:#F5F7FA; }
+.red2 .rnode.bateria.selected .r2-bat{ fill:#E3EEF6; }
+.red2 .r2-bat-label, .red2 .r2-kti{ fill:#0F1720; }
+.red2 .r2-bat-cnt, .red2 .r2-sub{ fill:#5F6B79; }
+/* Tendencia */
+.td-area, .td-punto{ fill:#1F6FB2; }
+.td-linea{ stroke:#1F6FB2; }
+.td-punto{ fill:none; stroke:#1F6FB2; }
+.td-hueco{ fill:#5F6B79; }
+/* barras de desplazamiento */
+@media (pointer:fine){
+  ::-webkit-scrollbar-thumb{ background:#C3CAD2; border-color:#EEF0F2; }
+  ::-webkit-scrollbar-track{ background:#EEF0F2; }
+}
+
+</style>
+
+
+
 </head>
 <body>
 
@@ -14946,11 +15346,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612052030;
+var APP_VERSION = 202612052120;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612052120, txt: 'Nuevos colores "Claro para el sol": fondo claro y mucho contraste para leer la app al aire libre. Verde = abierto, rojo = cerrado, amarillo = alarma, igual que antes.' },
   { v: 202612052030, txt: 'Compu principal: botón "Copia de seguridad" que baja un archivo con todos los datos. Lo que se borra queda guardado en la base (se puede recuperar). Corregir una maniobra ya no borra otra distinta.' },
   { v: 202612050355, txt: 'Más seguridad al cargar: si la base rechaza un guardado, la app avisa; arriba se ve si hay guardados "sin subir" esperando señal; el ciclaje y las velas del parte ya no se pierden si después se guarda otra cosa del pozo.' },
   { v: 202612050350, txt: 'Ficha del pozo: con el pozo cerrado, el casillero de Apertura viene vacío (la hora anterior queda abajo de referencia). Así una reapertura a la misma hora de siempre ya no se pierde.' },
@@ -15070,7 +15471,10 @@ exigirNombre();
   const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : null; };
   const dos = (n) => String(n).padStart(2, '0');
   const irA = (tab) => { const b = document.getElementById(tab); if(b) b.click(); };
-  const VERDE = '#3DDC97', ROJO = '#FF6B6B';
+  // colores de estado: salen de la paleta activa (variables --ct-*), asi sirven en el estilo oscuro y en el claro
+  const colVar = (n, def) => { try { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || def; } catch(e) { return def; } };
+  let VERDE = '#3DDC97', ROJO = '#FF6B6B', AMBAR = '#FFC233', NARANJA = '#FF9646';
+  const leerColores = () => { VERDE = colVar('--ct-verde', '#3DDC97'); ROJO = colVar('--ct-rojo', '#FF6B6B'); AMBAR = colVar('--ct-ambar', '#FFC233'); NARANJA = colVar('--ct-naranja', '#FF9646'); };
 
   const col = document.querySelector('#inicio .ini-col');
   if(!col) return;
@@ -15113,6 +15517,7 @@ exigirNombre();
 
   window.ctRender = function(){
     try {
+      leerColores();
       const ahora = new Date();
       reloj.innerHTML = `<b>${dos(ahora.getHours())}:${dos(ahora.getMinutes())}</b><small>DÍA OP. 06→06</small>`;
       if(marca){ marca.querySelector('.kicker').textContent = 'CENTENARIO · FLUXUS'; marca.querySelector('h1').textContent = 'Sala de control'; }
@@ -15155,7 +15560,7 @@ exigirNombre();
       const avIr = !!(tabAv && tabAv.style.display !== 'none');
       const avisos = `<div class="ct-box ct-av${avIr ? ' ir' : ''}"${avIr ? ' data-ct="tabAvisos" role="button" tabindex="0"' : ''}>
           <div class="ct-l">AVISOS DE MANTENIMIENTO ABIERTOS</div>
-          <div class="ct-av-n"><div><b style="color:${ROJO}">${dos(avN('Urgente'))}</b><span>URGENTE</span></div><div><b style="color:#FF9646">${dos(avN('Alta'))}</b><span>ALTA</span></div><div><b style="color:#FFC233">${dos(avN('Media'))}</b><span>MEDIA</span></div></div>
+          <div class="ct-av-n"><div><b style="color:${ROJO}">${dos(avN('Urgente'))}</b><span>URGENTE</span></div><div><b style="color:${NARANJA}">${dos(avN('Alta'))}</b><span>ALTA</span></div><div><b style="color:${AMBAR}">${dos(avN('Media'))}</b><span>MEDIA</span></div></div>
           ${avTop.length ? avTop.map(a => `<div class="ct-av-it"><span class="crit-pill ${avisoClaseCrit(a.criticidad)}">${esc(a.criticidad)}</span><b>${esc(avisoEtiqueta(a))}</b><small>${esc(a.descripcion)}</small></div>`).join('')
             : '<div class="ct-av-ok">● Sin avisos abiertos</div>'}
         </div>`;
@@ -15165,7 +15570,7 @@ exigirNombre();
         <div class="ct-box ct-kpi">
           <button type="button" data-ct="tabLista"><div class="ct-l">ABIERTOS</div><div class="ct-v" style="color:${VERDE}">${dos(ab)}</div></button>
           <button type="button" data-ct="tabLista"><div class="ct-l">CERRADOS</div><div class="ct-v" style="color:${ROJO}">${dos(ce)}</div></button>
-          <button type="button" data-ct="tabPed"><div class="ct-l">POR HACER</div><div class="ct-v" style="color:#FFC233">${dos(ped)}</div></button>
+          <button type="button" data-ct="tabPed"><div class="ct-l">POR HACER</div><div class="ct-v" style="color:${AMBAR}">${dos(ped)}</div></button>
         </div>
         ${alerta}
         <div class="ct-box ct-tabla">
