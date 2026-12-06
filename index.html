@@ -10888,7 +10888,8 @@ function pedNormPozo(t){ t = String(t || '').trim(); if(/^\d/.test(t)) t = 'Ce-'
 
 // busca en lo cargado algo que cumpla el pedido (despues de que se creo)
 function pedBuscarCumplimiento(p){
-  const c = Math.max(p.creadoTs || 0, pedInicioDia(pedFechaDe(p)));
+  // reabiertoTs: lo volvieron a pendiente a mano, cuenta solo lo cargado despues (ver pedReabrir)
+  const c = Math.max(p.creadoTs || 0, p.reabiertoTs || 0, pedInicioDia(pedFechaDe(p)));
   const desp = (r) => pedTs(r) > c;
   // primera maniobra registrada de ese tipo despues de 'desde' (registro de maniobras). Hace falta porque la
   // ficha solo marca la hora como "cambiada" si es distinta a la anterior: si el pozo ya tenia esa misma hora
@@ -11058,6 +11059,8 @@ function pedAutoCompletar(){
     p._posible = (m && m.posible) ? m : null;
     if((p._posible ? p._posible.ts : 0) !== antes) cambioPosible = true;
     if(!m || m.posible) return;
+    // vuelto a pendiente a mano: lo cargado antes de reabrirlo no lo vuelve a tachar (ver pedReabrir)
+    if(p.reabiertoTs && (m.ts || 0) <= p.reabiertoTs) return;
     if(m.fase === 1){
       const d1 = { paso1Ts: m.ts || Date.now(), paso1Por: m.por || 'Sin nombre', paso1Ev: m.ev, paso1Hora: m.hora1 || '', finEsperado: m.fin || '' };
       Object.assign(p, d1);
@@ -11328,7 +11331,11 @@ function pedReabrir(p){
   if(!puedeModificar()) return;
   // al reabrir, cuenta solo lo que se cargue desde ahora
   // los de "abrir/cerrar por X horas" conservan su hora de pedido: si el pozo ya se abrio, vuelve a quedar en curso
-  const datos = { estado: 'pendiente', auto: false, hechoPor: '', hechoTs: 0, nota: '', evidencia: '', creadoTs: pedDuracion(p) ? p.creadoTs : Date.now(), paso1Ts: 0, paso1Por: '', paso1Ev: '', paso1Hora: '', finEsperado: '' };
+  // (dic-2026, caso Ce-1140) antes los de "por X horas" conservaban la hora del pedido y "Ya estaba cerrado"
+  // (pedHechoAntes) miraba la maniobra vieja: al volverlo a pendiente se tachaba solo otra vez, como un bucle,
+  // y no se podia modificar. Ahora cuenta solo lo que se cargue DESPUES de reabrirlo (reabiertoTs).
+  const ahora = Date.now();
+  const datos = { estado: 'pendiente', auto: false, hechoPor: '', hechoTs: 0, nota: '', evidencia: '', creadoTs: pedDuracion(p) ? p.creadoTs : ahora, reabiertoTs: ahora, paso1Ts: 0, paso1Por: '', paso1Ev: '', paso1Hora: '', finEsperado: '' };
   Object.assign(p, datos);
   db.collection('pedidos').doc(p.id).update(datos).catch(e => alert('No se pudo guardar (' + e.message + ').'));
   renderPedidos(); pedActualizarInicio();
@@ -15373,11 +15380,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612060415;
+var APP_VERSION = 202612060425;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612060425, txt: 'Por hacer: "Volver a pendiente" ya no se tacha solo otra vez. Queda pendiente para poder modificarlo y se tacha solo con lo que se cargue después.' },
   { v: 202612060415, txt: 'Ficha: si el pozo figura abierto desde otro día (faltó cargar el cierre), la apertura viene vacía. Poné la hora de la apertura nueva (aunque sea la misma) y, si sabés, el cierre: ahora sí se registra y el ciclaje se tacha.' },
   { v: 202612052120, txt: 'Nuevos colores "Claro para el sol": fondo claro y mucho contraste para leer la app al aire libre. Verde = abierto, rojo = cerrado, amarillo = alarma, igual que antes.' },
   { v: 202612052030, txt: 'Compu principal: botón "Copia de seguridad" que baja un archivo con todos los datos. Lo que se borra queda guardado en la base (se puede recuperar). Corregir una maniobra ya no borra otra distinta.' },
