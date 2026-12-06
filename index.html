@@ -381,6 +381,16 @@
   .field.optim .v{ color: var(--opt); font-weight: 600; }
   .vela-pend{ display:block; background: color-mix(in srgb, #E8B64A 14%, var(--panel)); border:1px solid #8a6d2e; border-radius:10px; padding:10px 12px; margin:8px 0; font-size:.86rem; line-height:1.4; }
   .vela-pend b{ color:#F0C46A; }
+  /* aviso "no se registro la maniobra" (fichaAvisoSinManiobra) y cartel del chequeo diario (saludRender): colores de las variables */
+  .aviso-sinman{ display:block; background: color-mix(in srgb, var(--ct-rojo, #C62828) 10%, var(--panel)); border:1.5px solid var(--ct-rojo, #C62828); border-radius:10px; padding:10px 12px; margin:8px 0; font-size:.9rem; line-height:1.45; color:var(--text); }
+  .aviso-sinman b{ color:var(--ct-rojo, #C62828); }
+  .aviso-sinman small{ display:block; margin-top:4px; color:var(--muted); }
+  .ct-salud{ display:flex; flex-direction:column; gap:6px; }
+  .ct-sal-it{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:start; font-size:.86rem; line-height:1.4; color:var(--text);
+    border-left:3px solid var(--ct-ambar, #A86A12); padding:4px 0 4px 8px; }
+  .ct-sal-it.rojo{ border-left-color:var(--ct-rojo, #C62828); }
+  .ct-sal-it .ir{ cursor:pointer; text-decoration:underline dotted; }
+  .ct-sal-it button{ font-size:.75rem; padding:4px 8px; border-radius:6px; border:1px solid var(--line); background:var(--panel); color:var(--muted); cursor:pointer; white-space:nowrap; }
   .vela-quitar{ display:block; margin-top:8px; min-height:40px; padding:0 12px; border-radius:8px; border:1px solid #c0524a; background:transparent; color:#f0b0a8; font-size:.85rem; font-weight:600; cursor:pointer; }
   .vela-incl{ display:flex; gap:8px; align-items:flex-start; cursor:pointer; }
   .vela-incl input{ width:20px; height:20px; margin-top:1px; flex-shrink:0; }
@@ -5774,6 +5784,7 @@ function renderCardEdit(rec, bat){
 
     let hA = document.getElementById('horaApertura').value;
     let hC = document.getElementById('horaCierre').value;
+    const escritoA = hA, escritoC = hC; // lo que quedo escrito en los casilleros (para el aviso de "no se registro")
     // casillero que venia vacio a proposito (ver aperturaRef / cierreRef): vacio = queda como estaba;
     // con una hora = maniobra NUEVA, aunque sea la misma hora que la vez anterior
     if(aperturaRef){ if(!hA) hA = horaAperturaOriginal; else card.dataset.tocoApertura = '1'; }
@@ -5846,6 +5857,13 @@ function renderCardEdit(rec, bat){
     // (o el pozo figuraba abierto con una apertura vieja: ver aperturaVieja, caso Ce-1568)
     let aperturaCambio = hA !== horaAperturaOriginal || (!!hA && (rec.estado === 'Cerrado' || !!aperturaVieja) && card.dataset.tocoApertura === '1');
     let cierreCambio = hC !== horaCierreOriginal || (!!hC && rec.estado === 'Abierto' && card.dataset.tocoCierre === '1');
+    // MANIOBRA FALTANTE: el operador escribio a mano las DOS horas (aunque una sea la misma que ya figuraba).
+    // Es la forma de cargar el cierre (o la apertura) que falto en el medio: ej. figura abierto 20:00 y falto el
+    // cierre de las 12:00 -> cierre 12:00 + apertura 20:00. Son dos maniobras y el pozo queda como estaba
+    // (el aviso de la Revision automatica "dos aperturas seguidas" manda a hacer esto).
+    const reTipeoAmbas = !!hA && !!hC && card.dataset.tocoApertura === '1' && card.dataset.tocoCierre === '1'
+      && ((rec.estado === 'Abierto' && hA === horaAperturaOriginal) || (rec.estado === 'Cerrado' && hC === horaCierreOriginal));
+    if(reTipeoAmbas){ aperturaCambio = true; cierreCambio = true; }
     // REAPERTURA borrando el cierre: el pozo estaba Cerrado y se guarda con apertura y SIN cierre. Aunque la
     // hora de apertura sea la misma que figuraba (ej: ayer tambien abrio 20:05), es una apertura NUEVA de hoy.
     // (antes quedaba con la fecha de la apertura vieja y no salia en el parte del dia)
@@ -5898,6 +5916,8 @@ function renderCardEdit(rec, bat){
       // figuraba ABIERTO desde otro dia (faltaba el cierre): el orden es seguro, primero el cierre que faltaba y
       // despues la apertura nueva. Termina abierto aunque el tramo entre las dos horas sea el mas largo.
       if(aperturaVieja && rec.estado === 'Abierto') terminaAbierto = true;
+      // maniobra faltante (reTipeoAmbas): la hora repetida es la del estado actual, la otra va antes
+      if(reTipeoAmbas) terminaAbierto = rec.estado === 'Abierto';
     }
 
     // el estado solo se reevalua si REALMENTE tocaste apertura o cierre. Si solo editaste otro campo
@@ -6084,9 +6104,12 @@ function renderCardEdit(rec, bat){
     rec._edited = true;
     saveEdit(rec.pozo, newFields, changedKeys);
     // lo que sigue es secundario: si algo falla, el pozo ya quedo guardado y la ficha se cierra igual
+    const regTipos = []; // maniobras que quedaron registradas en este guardado
     try {
     // cada maniobra queda registrada aparte (el parte arma un renglon por maniobra, no solo la ultima)
     if((aperturaCambio || cierreCambio) && (hA || hcEfectivo) && newFields.estado){
+      regTipos.push(newFields.estado === 'Abierto' ? 'abrir' : 'cerrar');
+      if(aperturaCambio && cierreCambio && hA && hcEfectivo && rec.tsApertura && rec.tsCierre && (newFields.estado === 'Abierto' ? rec.tsCierre < rec.tsApertura : rec.tsApertura < rec.tsCierre)) regTipos.push(newFields.estado === 'Abierto' ? 'cerrar' : 'abrir');
       // apertura Y cierre cargados en el mismo guardado (ej: cerro 00:20 y abrio 02:20): se registran LAS DOS
       // maniobras, cada una con su hora, para que el parte y las horas del dia las vean a ambas
       const ambas = aperturaCambio && cierreCambio && !!hA && !!hcEfectivo && !!rec.tsApertura && !!rec.tsCierre;
@@ -6115,6 +6138,12 @@ function renderCardEdit(rec, bat){
     velasACargar.forEach(v => registrarVela(rec.pozo, rec.bateria, v.tipo, v.numero));
     } catch(e){ console.error('guardado ficha', e); appRegistrarError('ficha ' + rec.pozo + ': ' + (e && e.message)); }
     renderCardView(rec, bat);
+    // AVISO "NO SE REGISTRO" (dic-2026, a pedido de Maxi: que los errores se vean solos, sin depender de que
+    // alguien los descubra despues). Si el operador escribio una hora de apertura/cierre y este guardado NO
+    // registro esa maniobra (no sale en el parte, no tacha pedidos ni ciclaje), se le dice en el momento y por que.
+    try { fichaAvisoSinManiobra(rec, recAntes, {
+      quiso: [card.dataset.tocoApertura === '1' && escritoA ? 'abrir' : '', card.dataset.tocoCierre === '1' && escritoC ? 'cerrar' : ''].filter(Boolean),
+      registro: regTipos, hA: escritoA, hC: escritoC }); } catch(e){}
     render(document.getElementById('searchBox').value);
     if(document.getElementById('planoMain').style.display !== 'none'){
       renderPlano();
@@ -12966,6 +12995,34 @@ function cicAvisoEstadoViejo(rec){
     return `<div class="vela-pend cic-viejo"><b>Ojo:</b> el ciclaje pide <b>${it.tipo === 'abrir' ? 'abrirlo' : 'cerrarlo'} a las ${avisoEsc(it.hora || '')}</b>, pero la app lo tiene <b>${quiere.toUpperCase()} desde el ${avisoEsc(tendFechaHora(desde))}</b> — falta cargar ${falta}. Cargá primero ${falta} con su hora y después ${it.tipo === 'abrir' ? 'la apertura' : 'el cierre'}; si no, el movimiento no sale en el parte.</div>`;
   } catch(e){ return ''; }
 }
+// Aviso en la ficha recien guardada: el operador escribio una hora de apertura/cierre pero no quedo registrada
+// como maniobra. Explica el motivo mas probable y que hacer. Tambien queda en la traza (appRegistrarError).
+function fichaAvisoSinManiobra(rec, antes, o){
+  const faltan = (o.quiso || []).filter(t => !(o.registro || []).includes(t));
+  if(!faltan.length || !firestoreOk) return;
+  const partes = faltan.map(t => {
+    const ab = t === 'abrir';
+    const hora = ab ? o.hA : o.hC;
+    const que = ab ? 'la apertura' : 'el cierre';
+    const estadoYa = ab ? 'Abierto' : 'Cerrado';
+    const ult = (MANIOBRAS || []).filter(e => e.pozo === rec.pozo && e.tipo === t && e.ts && !e._virtual).sort((a, b) => b.ts - a.ts)[0];
+    if(antes.estado === estadoYa){
+      return `<b>No se registró ${que} de las ${avisoEsc(hora)}</b>: el pozo ya figuraba <b>${estadoYa.toUpperCase()}</b>${ult ? ' desde el ' + avisoEsc(tendFechaHora(ult.ts)) : ''}, así que la app lo tomó como el mismo dato. `
+        + `Si ${ab ? 'lo cerraron y lo volvieron a abrir' : 'lo abrieron y lo volvieron a cerrar'}, tocá <b>Editar</b> y cargá ${ab ? 'el cierre y la apertura' : 'la apertura y el cierre'} juntos, cada uno con su hora.`;
+    }
+    return `<b>No se registró ${que} de las ${avisoEsc(hora)}</b> como maniobra. Revisá la hora y volvé a guardar.`;
+  });
+  appRegistrarError('ficha ' + rec.pozo + ' sin maniobra: ' + faltan.join('+') + ' (' + (o.hA || '-') + '/' + (o.hC || '-') + ', estaba ' + (antes.estado || '?') + ')');
+  const card = document.getElementById('card');
+  const div = document.createElement('div');
+  div.className = 'aviso-sinman';
+  div.innerHTML = '⚠ ' + partes.join('<br>') + '<br><small>Mientras no se registre, no sale en el parte ni tacha pedidos ni ciclaje.</small>';
+  const head = card.querySelector('.card-head');
+  if(head && head.nextSibling) head.parentNode.insertBefore(div, head.nextSibling); else card.prepend(div);
+  try { div.scrollIntoView({ block: 'nearest' }); } catch(e){}
+  // por si la ficha se cierra o queda tapada: tambien un cartelito abajo
+  if(typeof movToast === 'function') movToast('⚠ ' + rec.pozo + ': no se registró ' + faltan.map(t => t === 'abrir' ? 'la apertura' : 'el cierre').join(' ni ') + '. Mirá la ficha.');
+}
 // HORAS DEL DIA OPERATIVO de un pozo, a partir del registro de maniobras (hora real de cada apertura/cierre).
 // El dia arranca a las 06:00 con el estado que tenia el pozo a esa hora; cada maniobra cambia el estado; el
 // ultimo tramo se proyecta hasta las 06:00 del dia siguiente. Cierre + produccion = 24 h siempre.
@@ -15323,6 +15380,113 @@ setInterval(() => { if(ahoraVisible() && !document.hidden) ahoraPintar(); }, 60e
 })();
 // ---------------- Errores: si algo falla, se avisa en pantalla y queda anotado en este equipo ----------------
 // (asi un "toque Guardar y no hizo nada" deja rastro: Dispositivos no hace falta, se lee con appUltimosErrores())
+// ================= REVISION AUTOMATICA (dic-2026, a pedido de Maxi) =================
+// La app no va a tener quien la mantenga: en vez de esperar a que alguien descubra un error, la compu se revisa
+// sola cada vez que se dibuja el Inicio (cada 30 s) y muestra en criollo lo que no cierra y que hacer.
+// Usa SOLO lo que ya esta en memoria (POZOS, MANIOBRAS, ciclaje, guardados pendientes). La compu principal
+// ademas lee 'presencia' una vez por hora (unos pocos documentos) para ver equipos con la app vieja o con errores.
+// "Ya lo vi" esconde un aviso en esta compu (vuelve a salir si el problema cambia).
+var SALUD_VISTOS = (function(){ try { return JSON.parse(localStorage.getItem('salud_vistos') || '{}') || {}; } catch(e){ return {}; } })();
+function saludVisto(k){
+  SALUD_VISTOS[k] = Date.now();
+  const lim = Date.now() - 10 * 86400e3;
+  Object.keys(SALUD_VISTOS).forEach(x => { if(SALUD_VISTOS[x] < lim) delete SALUD_VISTOS[x]; });
+  try { localStorage.setItem('salud_vistos', JSON.stringify(SALUD_VISTOS)); } catch(e) {}
+}
+function saludRevisar(){
+  const out = [];
+  const add = (k, nivel, txt, pozo) => { if(!SALUD_VISTOS[k]) out.push({ k, nivel, txt, pozo: pozo || '' }); };
+  const ahora = Date.now();
+  const fh = (ts) => (typeof tendFechaHora === 'function' ? tendFechaHora(ts) : new Date(ts).toLocaleString('es-AR'));
+  const mans = (typeof MANIOBRAS !== 'undefined' ? MANIOBRAS : []).filter(e => e.ts && !e._virtual && (e.tipo === 'abrir' || e.tipo === 'cerrar'));
+  const porPozo = {};
+  mans.forEach(e => { (porPozo[e.pozo] = porPozo[e.pozo] || []).push(e); });
+  Object.keys(porPozo).forEach(p => porPozo[p].sort((a, b) => a.ts - b.ts));
+  // 1) ciclaje que pide algo que la app ya tiene asi desde OTRO dia (caso Ce-1568): falta una maniobra en el medio
+  try {
+    const hoy = cicHoy();
+    if(cicHayPlan(hoy)){
+      const ini = cicInicioDia(hoy), minutos = (ahora - ini) / 60e3;
+      [...new Set(cicPlanDe(hoy).map(p => p.pozo))].forEach(pz => {
+        const r = POZOS.find(x => x.pozo === pz); if(!r) return;
+        cicEstadoPlan(hoy, pz).filter(i => !i.hecho && !i.extra && i.orden + 60 < minutos).forEach(i => {
+          const quiere = i.tipo === 'abrir' ? 'Abierto' : 'Cerrado';
+          if(r.estado !== quiere) return;
+          const ult = (porPozo[pz] || []).filter(e => e.tipo === i.tipo).pop();
+          if(ult && ult.ts >= ini) return;
+          const falta = i.tipo === 'abrir' ? 'el cierre' : 'la apertura';
+          add('cic|' + pz + '|' + hoy + '|' + i.tipo + i.hora, 'rojo', `${pz}: el ciclaje pide ${i.tipo === 'abrir' ? 'abrirlo' : 'cerrarlo'} a las ${i.hora} y la app lo tiene ${quiere.toUpperCase()}${ult ? ' desde el ' + fh(ult.ts) : ''}. Falta cargar ${falta}: abrí la ficha y cargá las dos horas juntas.`, pz);
+        });
+      });
+    }
+  } catch(e) {}
+  // 2) dos aperturas (o dos cierres) seguidas en los ultimos 2 dias: falto cargar la maniobra del medio (el parte sale mal)
+  try {
+    Object.keys(porPozo).forEach(pz => {
+      const l = porPozo[pz];
+      for(let i = 1; i < l.length; i++){
+        const a = l[i - 1], b = l[i];
+        if(b.ts < ahora - 2 * 86400e3 || a.tipo !== b.tipo || b.ts - a.ts < 30 * 60e3) continue;
+        const dos = a.tipo === 'abrir' ? 'dos aperturas' : 'dos cierres', falta = a.tipo === 'abrir' ? 'un cierre' : 'una apertura';
+        add('rep|' + a.id + '|' + b.id, 'ambar', `${pz}: ${dos} seguidas (${fh(a.ts)} y ${fh(b.ts)}) sin nada en el medio. Falta cargar ${falta}; las horas del parte de ese día pueden salir mal. Para corregirlo: abrí la ficha, tocá Editar y escribí las dos horas, la que faltó y la de ${a.tipo === 'abrir' ? 'la apertura' : 'el cierre'} de las ${b.hora || hhmmDeTs(b.ts)} (aunque sea la misma).`, pz);
+      }
+    });
+  } catch(e) {}
+  // 3) la ficha dice un estado y la ultima maniobra registrada dice el otro (algo se guardo sin registrar la maniobra)
+  try {
+    POZOS.forEach(r => {
+      const ult = (porPozo[r.pozo] || []).slice(-1)[0];
+      if(!ult || !r.estado || ult.ts < ahora - 2 * 86400e3) return;
+      const deberia = ult.tipo === 'abrir' ? 'Abierto' : 'Cerrado';
+      const tFicha = r._updatedAtDate ? r._updatedAtDate.getTime() : 0;
+      if(r.estado === deberia || tFicha < (ult.clientTs || ult.ts) + 5 * 60e3) return;
+      add('est|' + r.pozo + '|' + ult.id + '|' + r.estado, 'ambar', `${r.pozo}: la ficha dice ${r.estado.toUpperCase()} pero la última maniobra registrada es ${ult.tipo === 'abrir' ? 'una apertura' : 'un cierre'} (${fh(ult.ts)}). Puede faltar una maniobra en el parte: revisá la ficha.`, r.pozo);
+    });
+  } catch(e) {}
+  // 4) guardados que la base no confirmo hace rato
+  try {
+    const viejo = (typeof ESCR_PEND !== 'undefined' ? ESCR_PEND : []).filter(t => ahora - t > 15 * 60e3).length;
+    if(viejo) out.push({ k: 'pend', nivel: 'rojo', txt: `Hay ${viejo} guardado${viejo === 1 ? '' : 's'} de esta compu que no llegaron a la base hace más de 15 min. Revisá internet; no cierres la app hasta que se suban.` });
+  } catch(e) {}
+  // 5) errores de esta compu en las ultimas 24 h (guardados rechazados, fichas sin maniobra, etc.)
+  try {
+    const errs = JSON.parse(localStorage.getItem('app_errores') || '[]').filter(e => ahora - e.ts < 86400e3);
+    if(errs.length){ const u = errs[errs.length - 1]; add('err|local|' + u.ts, 'ambar', `Esta compu registró ${errs.length} problema${errs.length === 1 ? '' : 's'} en las últimas 24 h. El último (${fh(u.ts)}): ${u.txt}`); }
+  } catch(e) {}
+  // 6) otros equipos (solo la compu principal; presencia se lee como mucho una vez por hora)
+  try {
+    if(esDispositivoPrimario && firestoreOk && typeof acuseLeerPresencia === 'function' && ahora - presenciaLeida > 3600e3) acuseLeerPresencia();
+    const eqs = Object.keys(PRESENCIA || {}).map(uid => Object.assign({ uid }, PRESENCIA[uid])).filter(p => (!p.app || p.app === HAB_APP) && p.ts && ahora - p.ts < 86400e3 && p.uid !== HAB.uid);
+    const verMax = Math.max(APP_VERSION, ...eqs.map(p => p.ver || 0));
+    eqs.forEach(p => {
+      const nom = (p.nombre || (p.tipo === 'celular' ? 'Celular' : 'Compu')) + (p.operador ? ' (' + p.operador + ')' : '');
+      if(p.ver && p.ver < verMax) add('ver|' + p.uid + '|' + p.ver, 'ambar', `${nom} usa una versión vieja de la app (${p.ver}). Que toque "Actualizar" o cierre y vuelva a abrir la app: con versiones viejas pueden volver errores ya arreglados.`);
+      const errs = (p.errores || []).filter(e => ahora - e.ts < 86400e3);
+      if(errs.length){ const u = errs[errs.length - 1]; add('err|' + p.uid + '|' + u.ts, 'ambar', `${nom} tuvo ${errs.length} problema${errs.length === 1 ? '' : 's'} en las últimas 24 h. El último (${fh(u.ts)}): ${u.txt}`); }
+    });
+  } catch(e) {}
+  out.sort((a, b) => (a.nivel === 'rojo' ? 0 : 1) - (b.nivel === 'rojo' ? 0 : 1));
+  return out;
+}
+// cuadro para el panel del Inicio (solo compu): lista de problemas, o "todo en orden"
+function saludHtml(esc){
+  if(typeof esMovil === 'function' && esMovil()) return '';
+  const l = saludRevisar();
+  const h = new Date(); const hh = String(h.getHours()).padStart(2, '0') + ':' + String(h.getMinutes()).padStart(2, '0');
+  if(!l.length) return `<div class="ct-box ct-salud ok"><div class="ct-l">REVISIÓN AUTOMÁTICA</div><div class="ct-av-ok">● Todo en orden · revisado ${hh}</div></div>`;
+  const vis = l.slice(0, 4);
+  return `<div class="ct-box ct-salud"><div class="ct-l">REVISIÓN AUTOMÁTICA · ${l.length} PARA MIRAR</div>
+    ${vis.map(x => `<div class="ct-sal-it ${x.nivel}"><span${x.pozo ? ` data-ct="pozo:${esc(x.pozo)}" role="button" tabindex="0" class="ir"` : ''}>${esc(x.txt)}</span><button type="button" data-salud-ok="${esc(x.k)}">Ya lo vi</button></div>`).join('')}
+    ${l.length > vis.length ? `<div class="ct-pie">+ ${l.length - vis.length} más (aparecen al marcar estos)</div>` : ''}</div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-salud-ok]');
+  if(!b) return;
+  e.stopPropagation();
+  saludVisto(b.getAttribute('data-salud-ok'));
+  if(typeof ctRender === 'function') ctRender();
+}, true);
+
 function appRegistrarError(txt){
   try {
     const l = JSON.parse(localStorage.getItem('app_errores') || '[]');
@@ -15380,11 +15544,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612060425;
+var APP_VERSION = 202612060435;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612060435, txt: 'La app se revisa sola: si guardás una hora de apertura o cierre que no queda registrada, la ficha te avisa en rojo y te dice qué hacer. En la compu, el Inicio tiene "Revisión automática" con lo que no cierra (pozos con una maniobra faltante, ciclaje contradictorio, guardados sin subir, equipos con la app vieja).' },
   { v: 202612060425, txt: 'Por hacer: "Volver a pendiente" ya no se tacha solo otra vez. Queda pendiente para poder modificarlo y se tacha solo con lo que se cargue después.' },
   { v: 202612060415, txt: 'Ficha: si el pozo figura abierto desde otro día (faltó cargar el cierre), la apertura viene vacía. Poné la hora de la apertura nueva (aunque sea la misma) y, si sabés, el cierre: ahora sí se registra y el ciclaje se tacha.' },
   { v: 202612052120, txt: 'Nuevos colores "Claro para el sol": fondo claro y mucho contraste para leer la app al aire libre. Verde = abierto, rojo = cerrado, amarillo = alarma, igual que antes.' },
@@ -15609,6 +15774,7 @@ exigirNombre();
           <button type="button" data-ct="tabPed"><div class="ct-l">POR HACER</div><div class="ct-v" style="color:${AMBAR}">${dos(ped)}</div></button>
         </div>
         ${alerta}
+        ${typeof saludHtml === 'function' ? saludHtml(esc) : ''}
         <div class="ct-box ct-tabla">
           <div class="ct-th"><span>POZO</span><span>ÚLTIMO MOV.</span><span>PRES.</span><span>TEND.</span></div>
           ${filas || '<div class="ct-vacio">Todavía no hay maniobras cargadas.</div>'}
