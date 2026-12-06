@@ -2431,6 +2431,121 @@ input::placeholder, textarea::placeholder{ color:#8A94A0; }
 }
 
 </style>
+<style id="temaBase">
+/* ===== RUEDA DE CONFIGURACION (dic-2026, a pedido de Maxi): cada equipo elige sus colores y su letra ===== */
+.tema-btn{ width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:1.1rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; }
+.tema-btn:hover{ border-color:var(--amber); color:var(--amber); }
+#temaPanel{ position:fixed; inset:0; z-index:9500; background:rgba(10,14,20,.55); display:flex; align-items:flex-start; justify-content:center; padding:24px 12px; overflow:auto; }
+#temaPanel .tp-card{ background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:14px; width:min(560px, 100%); padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.3); }
+#temaPanel h2{ margin:0 0 4px; font-size:1.1rem; color:var(--ct-blanco, var(--text)); }
+#temaPanel .tp-sub{ margin:0 0 12px; color:var(--muted); font-size:.85rem; }
+#temaPanel .tp-l{ font-size:.72rem; letter-spacing:.14em; color:var(--muted); margin:14px 0 6px; text-transform:uppercase; }
+#temaPanel .tp-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+#temaPanel .tp-op{ text-align:left; border:2px solid var(--line); border-radius:10px; background:transparent; color:var(--text); padding:6px; cursor:pointer; font:inherit; }
+#temaPanel .tp-op.sel{ border-color:var(--amber); box-shadow:0 0 0 2px color-mix(in srgb, var(--amber) 30%, transparent); }
+#temaPanel .tp-op b{ display:block; font-size:.85rem; margin-top:6px; }
+#temaPanel .tp-op small{ display:block; font-size:.74rem; color:var(--muted); line-height:1.3; }
+#temaPanel .tp-mini{ border-radius:7px; height:54px; padding:6px; display:flex; flex-direction:column; gap:4px; }
+#temaPanel .tp-mini i{ display:block; border-radius:3px; }
+#temaPanel .tp-dots{ display:flex; gap:4px; }
+#temaPanel .tp-dots i{ width:9px; height:9px; border-radius:50%; }
+#temaPanel .tp-fila{ display:flex; gap:8px; flex-wrap:wrap; }
+#temaPanel .tp-fila button{ flex:1; min-width:120px; min-height:42px; border:2px solid var(--line); border-radius:10px; background:transparent; color:var(--text); cursor:pointer; font:inherit; }
+#temaPanel .tp-fila button.sel{ border-color:var(--amber); color:var(--amber); font-weight:700; }
+#temaPanel .tp-listo{ margin-top:16px; width:100%; min-height:44px; border:0; border-radius:10px; background:var(--amber); color:var(--tema-sobre-acento, #fff); font-weight:700; font-size:1rem; cursor:pointer; }
+html.letra-grande{ font-size:112.5%; }
+html.letra-grande body{ font-size:1.08em; }
+</style>
+<style id="skinTema"></style>
+<script id="temaJs">
+// Cada equipo guarda su eleccion en el mismo equipo (localStorage 'tema' y 'tema_letra'): no va a Firebase.
+// Paletas = las 6 del boceto. "claro" usa el bloque skinClaro; las oscuras apagan skinClaro y cambian las
+// VARIABLES de skinControl (fondo, cuadros, lineas, texto, acento). Verde/rojo/amarillo siguen significando
+// abierto/cerrado/alarma en todas. Pantallas nuevas: usar las variables y se adaptan solas a todas las paletas.
+// "auto": clara de 07 a 19 (turno dia) y Control el resto (turno noche).
+var TEMAS = {
+  claro:     { n: 'Claro para el sol', d: 'Fondo claro, se lee al sol', claro: true, c: { bg: '#EEF0F2', panel: '#FFFFFF', panel2: '#F5F6F8', linea: '#D5DAE0', tx: '#2A3440', fuerte: '#0F1720', suave: '#5F6B79', verde: '#0F8A55', rojo: '#C62828', ambar: '#A86A12', acento: '#0F8A55', sobreAcento: '#FFFFFF', acentoFondo: '#E3F4EC' } },
+  control:   { n: 'Control', d: 'Grafito oscuro, verde Scada', c: { bg: '#0D0F11', panel: '#121519', panel2: '#0F1215', linea: '#22272D', tx: '#C9D1D9', fuerte: '#EEF2F5', suave: '#6B7480', raya: 'rgba(255,255,255,.022)', verde: '#3DDC97', rojo: '#FF6B6B', ambar: '#FFC233', acento: '#3DDC97', sobreAcento: '#04140D', acentoFondo: '#10251C' } },
+  azul:      { n: 'Azul petróleo', d: 'Azul noche, acento celeste', c: { bg: '#0A1724', panel: '#0F2132', panel2: '#0C1C2B', linea: '#1E3A52', tx: '#C8D7E4', fuerte: '#EEF5FB', suave: '#6F8BA3', raya: 'rgba(120,180,255,.035)', verde: '#3DDC97', rojo: '#FF6B6B', ambar: '#FFC233', acento: '#4FB4EA', sobreAcento: '#041624', acentoFondo: '#0F3550' } },
+  ambar:     { n: 'Ámbar industrial', d: 'Carbón con acento ámbar', c: { bg: '#111010', panel: '#1A1816', panel2: '#151312', linea: '#2E2A25', tx: '#D9D2C8', fuerte: '#F5EFE6', suave: '#857B6E', raya: 'rgba(255,180,80,.03)', verde: '#4ADE80', rojo: '#F87171', ambar: '#FBBF24', acento: '#F59E0B', sobreAcento: '#1A1000', acentoFondo: '#3A2A0A' } },
+  patagonia: { n: 'Patagonia', d: 'Tierra oscura, terracota', c: { bg: '#141110', panel: '#1E1916', panel2: '#191513', linea: '#33291F', tx: '#D8CCC0', fuerte: '#F4EBE2', suave: '#8C7B6C', raya: 'rgba(255,140,90,.03)', verde: '#6FCF97', rojo: '#EF6B5B', ambar: '#F2C14E', acento: '#E07A4F', sobreAcento: '#1A0B04', acentoFondo: '#3A2216' } },
+  violeta:   { n: 'Medianoche violeta', d: 'Azul muy oscuro, violeta', c: { bg: '#0E0F1A', panel: '#161829', panel2: '#121423', linea: '#262A45', tx: '#CBCDE6', fuerte: '#F0F1FF', suave: '#7477A0', raya: 'transparent', verde: '#4ADE9A', rojo: '#FF7088', ambar: '#FFC857', acento: '#A78BFA', sobreAcento: '#150A33', acentoFondo: '#2A2250' } }
+};
+function temaElegido(){ try { return localStorage.getItem('tema') || 'claro'; } catch(e){ return 'claro'; } }
+function temaLetra(){ try { return localStorage.getItem('tema_letra') || 'normal'; } catch(e){ return 'normal'; } }
+// el tema que se ve AHORA (en "auto" depende de la hora)
+function temaActivo(){
+  const t = temaElegido();
+  if(t === 'auto'){ const h = new Date().getHours(); return (h >= 7 && h < 19) ? 'claro' : 'control'; }
+  return TEMAS[t] ? t : 'claro';
+}
+function temaAplicar(){
+  const id = temaActivo(), T = TEMAS[id], c = T.c;
+  const claro = document.getElementById('skinClaro');
+  if(claro) claro.disabled = !T.claro;
+  const st = document.getElementById('skinTema');
+  if(st){
+    if(T.claro || id === 'control'){ st.textContent = T.claro ? ':root{--tema-sobre-acento:#FFFFFF;}' : ':root{--tema-sobre-acento:' + c.sobreAcento + ';}'; }
+    else {
+      const hx = c.bg.replace('#', ''), rgb = [0, 2, 4].map(k => parseInt(hx.substr(k, 2), 16)).join(',');
+      st.textContent = `:root{ --bg:${c.bg}; --panel:${c.panel}; --line:${c.linea}; --text:${c.tx}; --muted:${c.suave}; --amber:${c.acento}; --amber-dim:${c.acentoFondo};
+          --ct-blanco:${c.fuerte}; --ct-verde:${c.verde}; --ct-rojo:${c.rojo}; --ct-ambar:${c.ambar}; --opt:${c.verde}; --tema-sobre-acento:${c.sobreAcento}; }
+        html{ background:${c.bg}; }
+        body{ background:linear-gradient(${c.raya || 'transparent'} 1px, transparent 1px) 0 0/100% 24px, ${c.bg} !important; }
+        header{ background:rgba(${rgb},.92) !important; }
+        .search input{ background:${c.panel2}; }
+        #ctNav{ background:${c.panel} !important; border-top-color:${c.linea} !important; }
+        .ct-box, .ini-tile, .ini-btn, .card, .pozo-chip{ border-color:${c.linea}; }
+        .tab-btn.active, .unit-btn.active{ border-color:${c.acento}; color:${c.acento}; background:${c.acentoFondo}; }`;
+    }
+  }
+  document.documentElement.classList.toggle('letra-grande', temaLetra() === 'grande');
+  const m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute('content', c.bg);
+  window.__temaActual = id;
+  if(typeof ctRender === 'function') try { ctRender(); } catch(e) {}
+}
+temaAplicar();
+// en "auto", cada minuto revisa si cambio el turno
+setInterval(() => { if(temaElegido() === 'auto' && temaActivo() !== window.__temaActual) temaAplicar(); }, 60e3);
+function temaMini(c){
+  return `<span class="tp-mini" style="background:${c.bg};border:1px solid ${c.linea}"><i style="background:${c.panel};border:1px solid ${c.linea};height:18px"></i><span class="tp-dots"><i style="background:${c.verde}"></i><i style="background:${c.rojo}"></i><i style="background:${c.ambar}"></i><i style="background:${c.acento};width:30px;border-radius:3px"></i></span></span>`;
+}
+function temaAbrirPanel(){
+  let p = document.getElementById('temaPanel');
+  if(p) p.remove();
+  p = document.createElement('div');
+  p.id = 'temaPanel';
+  p.setAttribute('role', 'dialog');
+  p.setAttribute('aria-modal', 'true');
+  const el = temaElegido(), le = temaLetra();
+  const auto = { bg: '#EEF0F2', panel: '#0D0F11', linea: '#9AA6B2', verde: '#0F8A55', rojo: '#C62828', ambar: '#A86A12', acento: '#3DDC97' };
+  p.innerHTML = `<div class="tp-card">
+      <h2>Colores y letra de este equipo</h2>
+      <p class="tp-sub">Lo que elijas queda solo en este ${typeof esMovil === 'function' && esMovil() ? 'celular' : 'equipo'}; los demás siguen como están. Verde = abierto, rojo = cerrado y amarillo = alarma en todas.</p>
+      <div class="tp-l">Colores</div>
+      <div class="tp-grid">
+        ${Object.keys(TEMAS).map(k => `<button type="button" class="tp-op${el === k ? ' sel' : ''}" data-tema="${k}">${temaMini(TEMAS[k].c)}<b>${TEMAS[k].n}</b><small>${TEMAS[k].d}</small></button>`).join('')}
+        <button type="button" class="tp-op${el === 'auto' ? ' sel' : ''}" data-tema="auto"><span class="tp-mini" style="background:linear-gradient(90deg,#EEF0F2 50%,#0D0F11 50%);border:1px solid #9AA6B2"></span><b>Automático</b><small>Claro de 7 a 19, oscuro de noche</small></button>
+      </div>
+      <div class="tp-l">Tamaño de letra</div>
+      <div class="tp-fila">
+        <button type="button" data-letra="normal" class="${le === 'normal' ? 'sel' : ''}">Normal</button>
+        <button type="button" data-letra="grande" class="${le === 'grande' ? 'sel' : ''}" style="font-size:1.15em">Grande</button>
+      </div>
+      <button type="button" class="tp-listo">Listo</button>
+    </div>`;
+  document.body.appendChild(p);
+  p.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tema]'), l = e.target.closest('[data-letra]');
+    if(t){ try { localStorage.setItem('tema', t.dataset.tema); } catch(x) {} temaAplicar(); p.querySelectorAll('[data-tema]').forEach(b => b.classList.toggle('sel', b === t)); return; }
+    if(l){ try { localStorage.setItem('tema_letra', l.dataset.letra); } catch(x) {} temaAplicar(); p.querySelectorAll('[data-letra]').forEach(b => b.classList.toggle('sel', b === l)); return; }
+    if(e.target.closest('.tp-listo') || e.target === p) p.remove();
+  });
+  document.addEventListener('keydown', function esc(e){ if(e.key === 'Escape'){ p.remove(); document.removeEventListener('keydown', esc); } });
+}
+document.addEventListener('click', (e) => { if(e.target.closest && e.target.closest('#temaBtn')) temaAbrirPanel(); });
+</script>
 
 
 
@@ -2452,6 +2567,7 @@ input::placeholder, textarea::placeholder{ color:#8A94A0; }
   <h1>Pozos por USPA</h1>
   <div class="status-bar">
     <span id="connBadge" class="conn-badge"></span>
+    <button type="button" id="temaBtn" class="tema-btn" aria-label="Colores y tamaño de letra de este equipo" title="Colores y letra">⚙</button>
     <span id="operadorTag" class="operador-tag"></span>
     <span id="operadorEditWrap" class="operador-edit-wrap" style="display:none;">
       <input id="operadorInput" type="text" placeholder="Tu nombre" class="operador-input">
@@ -15563,11 +15679,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612060516;
+var APP_VERSION = 202612060526;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612060526, txt: 'Rueda ⚙ arriba a la derecha: cada equipo elige sus colores (Claro para el sol, Control, Azul petróleo, Ámbar industrial, Patagonia, Medianoche violeta o Automático: claro de día y oscuro de noche) y el tamaño de letra. Queda guardado solo en ese equipo.' },
   { v: 202612060516, txt: 'La app se actualiza sola: cuando sale una versión nueva se recarga apenas no estés cargando nada. Si estás escribiendo algo, espera a que termines (abajo aparece "se actualiza sola cuando termines" y el botón Actualizar ya).' },
   { v: 202612060513, txt: 'Se sacó el cuadro "Revisión automática" del Inicio. El aviso en rojo de la ficha cuando una hora no queda registrada sigue igual.' },
   { v: 202612060442, txt: 'Pedidos: si un equipo con la app vieja vuelve a tachar solo un pedido que pasaste a pendiente, esta versión lo sigue mostrando pendiente para que lo puedas modificar. Actualicen la app en todos los equipos.' },
