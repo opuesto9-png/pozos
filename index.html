@@ -2453,6 +2453,9 @@ input::placeholder, textarea::placeholder{ color:#8A94A0; }
 #temaPanel .tp-fila button{ flex:1; min-width:120px; min-height:42px; border:2px solid var(--line); border-radius:10px; background:transparent; color:var(--text); cursor:pointer; font:inherit; }
 #temaPanel .tp-fila button.sel{ border-color:var(--amber); color:var(--amber); font-weight:700; }
 #temaPanel .tp-listo{ margin-top:16px; width:100%; min-height:44px; border:0; border-radius:10px; background:var(--amber); color:var(--tema-sobre-acento, #fff); font-weight:700; font-size:1rem; cursor:pointer; }
+.hab-reglas{ margin:8px 0 10px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); border-left:4px solid var(--ct-ambar); background:var(--panel); color:var(--text); font-size:.85rem; line-height:1.4; }
+.hab-reglas.ok{ border-left-color:var(--ct-verde); }
+.hab-reglas b{ color:var(--ct-blanco, var(--text)); }
 html.letra-grande{ font-size:112.5%; }
 html.letra-grande body{ font-size:1.08em; }
 </style>
@@ -3672,7 +3675,18 @@ function habCargarListas(){
     l.sort((a, b) => (enLinea(b) - enLinea(a)) || (visto(b) - visto(a)));
     if(!l.length){ devEl.innerHTML = '<div class="hab-vacio">Ninguno todavía.</div>'; return; }
     const nOn = l.filter(enLinea).length;
-    devEl.innerHTML = `<div class="hab-resumen">${l.length} habilitado${l.length === 1 ? '' : 's'} · <b style="color:#6FC9B0">${nOn} en línea ahora</b></div>` + l.map(d => `<div class="hab-item">
+    // ¿Se pueden publicar las reglas v3 (paso 2, CI/firebase/reglas-firestore-cerradas-v3.txt)? Solo si todos
+    // los equipos activos tienen la app 202612052030 o posterior (las anteriores borraban sin conservar los datos
+    // y la base les rechazaria el "anular"). Los pausados no cuentan.
+    const REGLAS_V3_MIN = 202612052030;
+    // Los que solo usan Datos KTI (nunca abrieron Pozos: sin "ver") no cuentan: las reglas v3 solo tocan las
+    // colecciones de Pozos. Si alguna vez abrieron Pozos con una version vieja, si cuentan.
+    const soloKti = (d) => { const app = (d._p && d._p.app) || d.app; return !!app && app !== HAB_APP && !(d._p && d._p.ver); };
+    const faltan = l.filter(d => !d.pausado && !soloKti(d) && !(d._p && d._p.ver >= REGLAS_V3_MIN));
+    const reglasTxt = faltan.length
+      ? `<div class="hab-reglas falta"><b>Reglas nuevas de la base: todavía NO.</b> Falta que ${faltan.length === 1 ? 'este equipo abra' : 'estos equipos abran'} la app con señal (se actualiza sola): ${faltan.map(d => avisoEsc(d.nombre || 'Sin nombre') + ' (' + (visto(d) ? 'visto ' + habFecha(visto(d)) : 'nunca visto') + ')').join(', ')}. Si alguno ya no se usa, quitalo.</div>`
+      : `<div class="hab-reglas ok"><b>✓ Ya se pueden publicar las reglas nuevas de la base</b> (archivo reglas-firestore-cerradas-v3.txt): todos los equipos tienen la app al día.</div>`;
+    devEl.innerHTML = `<div class="hab-resumen">${l.length} habilitado${l.length === 1 ? '' : 's'} · <b style="color:var(--ct-verde)">${nOn} en línea ahora</b></div>` + reglasTxt + l.map(d => `<div class="hab-item">
         <span><b>${avisoEsc(d.nombre || 'Sin nombre')}</b> · ${avisoEsc(d.tipo || '')}${d.admin ? ' <em>(admin)</em>' : ''}${d.id === HAB.uid ? ' <em>(esta compu)</em>' : ''}${d.pausado ? ' <em class="hab-pausa">EN PAUSA</em>' : ''}
           ${enLinea(d) ? '<span class="hab-linea on">● en línea</span>' : ''}
           ${habVersionTxt(d)}
@@ -15679,11 +15693,12 @@ window.addEventListener('error', (ev) => {
 // se vuelve a abrir) si en GitHub hay una version mas nueva que la que esta corriendo; si la hay, muestra
 // un cartel con un solo boton "Actualizar". Si hay una ficha o formulario abierto, espera a que se cierre
 // para no perder lo que se esta escribiendo.
-var APP_VERSION = 202612060526;
+var APP_VERSION = 202612062229;
 // ---- Que trae cada version: se muestra UNA vez en cada celu/compu, la primera vez que abre esa version ----
 // (al abrir la app con señal se carga directo la version nueva, sin cartel: asi igual se entera de que cambio).
 // En cada cambio: subir APP_VERSION y agregar ARRIBA una linea con la misma version y que cambio, en criollo.
 var APP_NOVEDADES = [
+  { v: 202612062229, txt: 'En la compu principal, botón Dispositivos: ahora dice arriba si todos los equipos ya tienen la app al día (y cuáles faltan) para poder publicar las reglas nuevas de la base. Los que usan solo Datos KTI no cuentan.' },
   { v: 202612060526, txt: 'Rueda ⚙ arriba a la derecha: cada equipo elige sus colores (Claro para el sol, Control, Azul petróleo, Ámbar industrial, Patagonia, Medianoche violeta o Automático: claro de día y oscuro de noche) y el tamaño de letra. Queda guardado solo en ese equipo.' },
   { v: 202612060516, txt: 'La app se actualiza sola: cuando sale una versión nueva se recarga apenas no estés cargando nada. Si estás escribiendo algo, espera a que termines (abajo aparece "se actualiza sola cuando termines" y el botón Actualizar ya).' },
   { v: 202612060513, txt: 'Se sacó el cuadro "Revisión automática" del Inicio. El aviso en rojo de la ficha cuando una hora no queda registrada sigue igual.' },
